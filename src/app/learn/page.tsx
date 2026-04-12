@@ -379,10 +379,13 @@ function LessonView({
               </p>
               <div className="flex flex-col gap-2">
                 <Button
-                  onClick={onNext || (() => setIsCompleted(false))}
+                  onClick={() => {
+                    if (onNext) onNext();
+                    else setIsCompleted(false);
+                  }}
                   className="w-full bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90"
                 >
-                  {onNext ? '下一课' : '返回课程列表'}
+                  {onNext !== undefined ? '下一课' : '返回课程列表'}
                 </Button>
                 <Button
                   variant="outline"

@@ -1,5 +1,5 @@
 // 围棋完整教程数据
-import { LearningLevel, CourseLesson, LESSONS_DATA } from './types';
+import { LearningLevel, CourseLesson } from './types';
 
 // ==================== 学习阶段定义 ====================
 

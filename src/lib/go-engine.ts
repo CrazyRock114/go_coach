@@ -264,128 +264,315 @@ export function getLegalMoves(board: Board, player: Player, koPoint: Position | 
   return moves;
 }
 
-// AI 评估函数
-export function evaluateMove(board: Board, pos: Position, player: Player): number {
+// AI 评估函数 - 增强版
+export function evaluateMove(
+  board: Board,
+  pos: Position,
+  player: Player,
+  koPoint: Position | null,
+  depth: number = 2
+): number {
+  // 首先检查是否是合法着法
+  if (!isLegalMove(board, pos, player, koPoint)) {
+    return -1000000;
+  }
+
   let score = 0;
+  const opponent: Player = player === 1 ? 2 : 1;
 
   // 复制棋盘并模拟落子
   const newBoard = copyBoard(board);
   newBoard[pos.y][pos.x] = player;
   const captured = getCapturedStones(newBoard, player);
 
-  // 吃掉对方棋子加分
-  score += captured.length * 10;
+  // 吃掉对方棋子（大块加分更高）
+  const capturedScore = captured.reduce((sum, cap) => {
+    const group = getGroup(board, cap);
+    return sum + (group ? group.stones.length * 15 : 15);
+  }, 0);
+  score += capturedScore;
 
-  // 模拟落子后的棋盘
+  // 模拟落子后移除被吃的棋子
   for (const stone of captured) {
     newBoard[stone.y][stone.x] = 0;
   }
 
-  // 检查自身落子后的气数
+  // === 1. 自身棋子安全评估 ===
   const selfGroup = getGroup(newBoard, pos);
   if (selfGroup) {
-    score += selfGroup.liberties.length * 2;
+    // 气数评估：气越多越好
+    score += selfGroup.liberties.length * 3;
+    
+    // 自身是危险棋（只有1-2口气）要减分
+    if (selfGroup.liberties.length <= 2) {
+      score -= (3 - selfGroup.liberties.length) * 10;
+    }
+    
+    // 连接己方棋子（加固）
+    score += selfGroup.stones.length * 2;
   }
 
-  // 检查周围对方棋子的气
-  const opponent: Player = player === 1 ? 2 : 1;
+  // === 2. 周围威胁评估 ===
+  const neighborGroups: StoneGroup[] = [];
   for (const neighbor of getNeighbors(pos)) {
     if (!isOnBoard(board, neighbor)) continue;
     if (board[neighbor.y][neighbor.x] === opponent) {
       const oppGroup = getGroup(board, neighbor);
-      if (oppGroup && oppGroup.liberties.length <= 2) {
-        score += (3 - oppGroup.liberties.length) * 5; // 威胁对方加分
+      if (oppGroup && !neighborGroups.some(g => g.stones.some(s => s.x === oppGroup.stones[0].x && s.y === oppGroup.stones[0].y))) {
+        neighborGroups.push(oppGroup);
       }
     }
   }
 
-  // 连接自己的棋子加分
-  for (const neighbor of getNeighbors(pos)) {
-    if (!isOnBoard(board, neighbor)) continue;
-    if (board[neighbor.y][neighbor.x] === player) {
-      score += 1;
+  for (const oppGroup of neighborGroups) {
+    const libCount = oppGroup.liberties.length;
+    if (libCount === 1) {
+      // 可以吃掉对方棋子
+      score += oppGroup.stones.length * 20;
+    } else if (libCount === 2) {
+      // 威胁对方的棋（双叫吃潜力）
+      const canDouble = checkForDoubleAtari(newBoard, oppGroup, opponent);
+      score += canDouble ? 25 : 10;
+    } else if (libCount === 3) {
+      // 紧气潜力
+      score += 5;
     }
   }
 
-  // 位置权重（中心更有价值）
-  const center = Math.floor(board.length / 2);
+  // === 3. 连接己方棋子 ===
+  let friendlyConnections = 0;
+  let hasFriendlyNeighbor = false;
+  for (const neighbor of getNeighbors(pos)) {
+    if (!isOnBoard(board, neighbor)) continue;
+    if (board[neighbor.y][neighbor.x] === player) {
+      friendlyConnections++;
+      hasFriendlyNeighbor = true;
+    }
+  }
+  score += friendlyConnections * 5;
+
+  // === 4. 位置权重 ===
+  const size = board.length;
+  const center = Math.floor(size / 2);
+  
+  // 中心优先（特别是开局）
   const distFromCenter = Math.abs(pos.x - center) + Math.abs(pos.y - center);
-  score += Math.max(0, (board.length - distFromCenter));
+  score += Math.max(0, (size / 2 - distFromCenter) * 0.8);
+  
+  // 星位加分
+  const starPoints = getStarPoints(size as 9 | 13 | 19);
+  if (starPoints.some(sp => sp.x === pos.x && sp.y === pos.y)) {
+    score += 5;
+  }
+
+  // === 5. 开局/中盘/收官阶段评估 ===
+  const totalStones = board.flat().filter(c => c !== 0).length + 1;
+  
+  // 开局：优先边角
+  if (totalStones < size * 2) {
+    // 边角区域更有价值
+    if (pos.x < 3 || pos.x > size - 4 || pos.y < 3 || pos.y > size - 4) {
+      score += 3;
+    }
+  }
+  // 中盘：实地和外势平衡
+  // 收官：靠近边缘的目数更实在
+
+  // === 6. 眼位评估 ===
+  const eyePotential = evaluateEyePotential(newBoard, pos, player);
+  score += eyePotential * 8;
+
+  // === 7. 防止自己被征吃 ===
+  if (captured.length === 0) {
+    // 检查是否会成为被征吃的目标
+    const dangerPenalty = evaluateCaptureDanger(newBoard, pos, player);
+    score += dangerPenalty;
+  }
+
+  // === 8. 模拟对手反应（简单 lookahead）===
+  if (depth > 0) {
+    // 检查对手能否吃掉我们刚下的棋
+    const opponentMoves = getLegalMoves(newBoard, opponent, null);
+    let worstCase = 0;
+    
+    for (const oppMove of opponentMoves) {
+      const testBoard = copyBoard(newBoard);
+      testBoard[oppMove.y][oppMove.x] = opponent;
+      const oppCaptured = getCapturedStones(testBoard, opponent);
+      
+      // 如果对手能吃掉我们的棋，这是坏着
+      const myStoneInDanger = oppCaptured.some(c => c.x === pos.x && c.y === pos.y);
+      if (myStoneInDanger) {
+        worstCase = Math.min(worstCase, -50);
+      }
+    }
+    score += worstCase;
+  }
+
+  // 添加随机性（避免 AI 总是下同一位置）
+  score += Math.random() * 2;
 
   return score;
 }
 
-// AI 选择最佳着法
-export function getAIMove(state: GameState, difficulty: 'easy' | 'medium' = 'easy'): Position | null {
+// 检查是否能形成双叫吃
+function checkForDoubleAtari(board: Board, targetGroup: StoneGroup, player: Player): boolean {
+  // 找到目标棋子的所有气
+  const liberties = targetGroup.liberties;
+  
+  // 如果目标只有两口气，且两个气都在棋盘上
+  if (liberties.length === 2) {
+    // 检查这两个气是否都是合法的着点
+    let canPress1 = isLegalMove(board, liberties[0], player, null);
+    let canPress2 = isLegalMove(board, liberties[1], player, null);
+    
+    // 如果两个气都能下，且一块棋有多个
+    return (canPress1 && canPress2) || targetGroup.stones.length > 1;
+  }
+  
+  return liberties.length <= 2 && targetGroup.stones.length > 1;
+}
+
+// 评估眼的潜力
+function evaluateEyePotential(board: Board, pos: Position, player: Player): number {
+  let potential = 0;
+  
+  // 检查周围己方棋子的眼形
+  const checkedGroups = new Set<string>();
+  for (const neighbor of getNeighbors(pos)) {
+    if (!isOnBoard(board, neighbor)) continue;
+    if (board[neighbor.y][neighbor.x] === player) {
+      const group = getGroup(board, neighbor);
+      if (group) {
+        const groupKey = group.stones.map(s => `${s.x},${s.y}`).sort().join('|');
+        if (!checkedGroups.has(groupKey)) {
+          checkedGroups.add(groupKey);
+          
+          // 检查是否形成弯三、刀把五等眼形
+          const libCount = group.liberties.length;
+          if (libCount === 3 || libCount === 4) {
+            potential += 1;
+          } else if (libCount <= 2) {
+            potential -= 2; // 空间太小
+          }
+        }
+      }
+    }
+  }
+  
+  return potential;
+}
+
+// 评估被征吃的危险
+function evaluateCaptureDanger(board: Board, pos: Position, player: Player): number {
+  let penalty = 0;
+  const opponent: Player = player === 1 ? 2 : 1;
+  
+  // 找到我刚下的棋所在的棋串
+  const selfGroup = getGroup(board, pos);
+  if (!selfGroup) return 0;
+  
+  // 检查周围对手的棋能否形成征吃
+  for (const lib of selfGroup.liberties) {
+    if (!isLegalMove(board, lib, opponent, null)) continue;
+    
+    // 模拟对手下在这里
+    const testBoard = copyBoard(board);
+    testBoard[lib.y][lib.x] = opponent;
+    const captured = getCapturedStones(testBoard, opponent);
+    
+    // 检查我们是否被吃
+    const selfInDanger = captured.some(c => c.x === pos.x && c.y === pos.y);
+    if (selfInDanger) {
+      // 检查是否会被征吃
+      const newSelfGroup = getGroup(testBoard, pos);
+      if (newSelfGroup && newSelfGroup.liberties.length > 0) {
+        penalty -= 15;
+      }
+    }
+  }
+  
+  return penalty;
+}
+
+// AI 选择最佳着法 - 增强版
+export function getAIMove(
+  state: GameState,
+  difficulty: 'easy' | 'medium' | 'hard' = 'medium'
+): Position | null {
   const legalMoves = getLegalMoves(state.board, state.currentPlayer, state.koPoint);
 
   if (legalMoves.length === 0) return null;
 
-  if (difficulty === 'easy') {
-    // 简单模式：随机选择，但倾向于选择评分较高的
-    const scoredMoves = legalMoves.map((pos) => ({
-      pos,
-      score: evaluateMove(state.board, pos, state.currentPlayer),
-    }));
+  const player = state.currentPlayer;
+  
+  // 评估所有合法着法
+  const scoredMoves = legalMoves.map((pos) => ({
+    pos,
+    score: evaluateMove(state.board, pos, player, state.koPoint, difficulty === 'hard' ? 3 : 2),
+  }));
 
-    // 按分数排序，取前几个随机选择
-    scoredMoves.sort((a, b) => b.score - a.score);
-    const topMoves = scoredMoves.slice(0, Math.min(5, scoredMoves.length));
-    return topMoves[Math.floor(Math.random() * topMoves.length)].pos;
-  } else {
-    // 中等模式：更认真地评估
-    const scoredMoves = legalMoves.map((pos) => ({
-      pos,
-      score: evaluateMove(state.board, pos, state.currentPlayer),
-    }));
+  // 按分数排序
+  scoredMoves.sort((a, b) => b.score - a.score);
 
-    scoredMoves.sort((a, b) => b.score - a.score);
-
-    // 有一定概率选择次优着法
-    if (Math.random() < 0.3 && scoredMoves.length > 1) {
-      return scoredMoves[1].pos;
-    }
-
-    return scoredMoves[0].pos;
+  switch (difficulty) {
+    case 'easy':
+      // 简单模式：随机选择前几个
+      const topEasy = scoredMoves.slice(0, Math.min(5, scoredMoves.length));
+      return topEasy[Math.floor(Math.random() * topEasy.length)].pos;
+    
+    case 'medium':
+      // 中等模式：主要选最优，偶尔选次优
+      if (Math.random() < 0.2 && scoredMoves.length > 1) {
+        return scoredMoves[1].pos;
+      }
+      return scoredMoves[0].pos;
+    
+    case 'hard':
+      // 困难模式：总是选最优
+      // 但加入一些随机性避免完全可预测
+      if (Math.random() < 0.15 && scoredMoves.length > 2) {
+        return scoredMoves[Math.floor(Math.random() * 3) + 1].pos;
+      }
+      return scoredMoves[0].pos;
+    
+    default:
+      return scoredMoves[0].pos;
   }
 }
 
 // 简单的 AI（用于演示）
 export function getSimpleAIMove(state: GameState): Position | null {
+  // 使用增强版 AI
+  return getAIMove(state, 'medium');
+}
+
+// 获取 AI 思考结果（带分析）
+export function getAIAnalysis(state: GameState, difficulty: 'easy' | 'medium' | 'hard' = 'medium'): {
+  bestMove: Position | null;
+  score: number;
+  alternatives: Array<{ pos: Position; score: number }>;
+} {
   const legalMoves = getLegalMoves(state.board, state.currentPlayer, state.koPoint);
 
-  if (legalMoves.length === 0) return null;
-
-  // 首先检查能否吃掉对方棋子
-  for (const move of legalMoves) {
-    const testState = playMove(state, move, false);
-    if (testState && testState.history.length > state.history.length) {
-      const lastMove = testState.history[testState.history.length - 1];
-      if (lastMove.capturedStones.length > 0) {
-        return move;
-      }
-    }
+  if (legalMoves.length === 0) {
+    return { bestMove: null, score: 0, alternatives: [] };
   }
 
-  // 其次检查能否救自己的危险棋子
-  for (const move of legalMoves) {
-    const testBoard = copyBoard(state.board);
-    testBoard[move.y][move.x] = state.currentPlayer;
+  const player = state.currentPlayer;
+  
+  const scoredMoves = legalMoves.map((pos) => ({
+    pos,
+    score: evaluateMove(state.board, pos, player, state.koPoint, difficulty === 'hard' ? 3 : 2),
+  }));
 
-    // 检查周围己方棋子的气
-    for (const neighbor of getNeighbors(move)) {
-      if (!isOnBoard(state.board, neighbor)) continue;
-      if (state.board[neighbor.y][neighbor.x] === state.currentPlayer) {
-        const group = getGroup(state.board, neighbor);
-        if (group && group.liberties.length === 1) {
-          return move; // 救危险的己方棋子
-        }
-      }
-    }
-  }
+  scoredMoves.sort((a, b) => b.score - a.score);
 
-  // 随机选择
-  return legalMoves[Math.floor(Math.random() * legalMoves.length)];
+  return {
+    bestMove: scoredMoves[0].pos,
+    score: scoredMoves[0].score,
+    alternatives: scoredMoves.slice(1, 4).map(m => ({ pos: m.pos, score: m.score })),
+  };
 }
 
 // 坐标转换 (0,0) -> A1, (4,4) -> E5
@@ -556,4 +743,162 @@ export function checkProblemAnswer(
 
   const result = playMove(state, answer, false);
   return result !== null;
+}
+
+// ==================== 对局管理：PASS、投降、胜负 ====================
+
+// 对局结果
+export interface GameResult {
+  winner: 1 | 2 | 0; // 0 表示和棋或无结果
+  reason: 'resign' | 'two_passes' | 'territory';
+  blackScore: number;
+  whiteScore: number;
+  margin: number;
+}
+
+// 执行 PASS
+export function passMove(state: GameState): GameState {
+  const move: Move = {
+    position: { x: -1, y: -1 }, // PASS 用特殊坐标表示
+    player: state.currentPlayer,
+    capturedStones: [],
+  };
+
+  return {
+    ...state,
+    currentPlayer: state.currentPlayer === 1 ? 2 : 1,
+    history: [...state.history, move],
+    koPoint: null,
+    lastMove: null,
+  };
+}
+
+// 执行投降
+export function resignGame(state: GameState): GameResult {
+  const loser = state.currentPlayer;
+  const winner: 1 | 2 = loser === 1 ? 2 : 1;
+  
+  // 计算当前棋面
+  const { black: blackScore, white: whiteScore } = countScore(state.board);
+  
+  return {
+    winner,
+    reason: 'resign',
+    blackScore,
+    whiteScore,
+    margin: winner === 1 ? blackScore - whiteScore : whiteScore - blackScore,
+  };
+}
+
+// 检查连续 PASS
+export function checkTwoPasses(history: Move[]): boolean {
+  if (history.length < 2) return false;
+  
+  const lastTwo = history.slice(-2);
+  return (
+    lastTwo.length === 2 &&
+    lastTwo[0].position.x === -1 &&
+    lastTwo[1].position.x === -1
+  );
+}
+
+// 计算最终胜负
+export function calculateGameResult(state: GameState): GameResult {
+  const { black, white } = countScore(state.board);
+  
+  let winner: 1 | 2 | 0;
+  let reason: 'territory' | 'two_passes' | 'resign';
+  let margin: number;
+  
+  if (black > white) {
+    winner = 1;
+    margin = black - white;
+  } else if (white > black) {
+    winner = 2;
+    margin = white - black;
+  } else {
+    winner = 0; // 和棋
+    margin = 0;
+  }
+  
+  // 判断原因
+  if (state.history.length >= 2) {
+    const lastTwo = state.history.slice(-2);
+    if (lastTwo[0].position.x === -1 && lastTwo[1].position.x === -1) {
+      reason = 'two_passes';
+    } else {
+      reason = 'territory';
+    }
+  } else {
+    reason = 'territory';
+  }
+  
+  return {
+    winner,
+    reason,
+    blackScore: black,
+    whiteScore: white,
+    margin,
+  };
+}
+
+// 判断是否可以继续下棋（是否有合法着点）
+export function hasLegalMoves(board: Board, player: Player, koPoint: Position | null): boolean {
+  const moves = getLegalMoves(board, player, koPoint);
+  return moves.length > 0;
+}
+
+// 获取棋盘上的棋子数
+export function getStoneCount(board: Board): { black: number; white: number } {
+  let black = 0;
+  let white = 0;
+  
+  for (let y = 0; y < board.length; y++) {
+    for (let x = 0; x < board.length; x++) {
+      if (board[y][x] === 1) black++;
+      else if (board[y][x] === 2) white++;
+    }
+  }
+  
+  return { black, white };
+}
+
+// 获取最后一步是否是 PASS
+export function isLastMovePass(history: Move[]): boolean {
+  if (history.length === 0) return false;
+  const lastMove = history[history.length - 1];
+  return lastMove.position.x === -1 && lastMove.position.y === -1;
+}
+
+// AI 在认为对手会 PASS 时的决策
+export function shouldAIResign(state: GameState): boolean {
+  // 如果棋局进行到一定阶段，且明显落后，可以考虑投降
+  const totalStones = getStoneCount(state.board).black + getStoneCount(state.board).white;
+  
+  // 至少下了 20 手以后才考虑投降
+  if (totalStones < 20) return false;
+  
+  const { black, white } = countScore(state.board);
+  const diff = state.currentPlayer === 1 ? black - white : white - black;
+  
+  // 落后超过 30 目才考虑投降
+  return diff < -30;
+}
+
+// AI 决定是否 PASS
+export function shouldAIPass(state: GameState): boolean {
+  const totalStones = getStoneCount(state.board).black + getStoneCount(state.board).white;
+  
+  // 棋局早期不 PASS
+  if (totalStones < 15) return false;
+  
+  // 检查是否有好着点
+  const legalMoves = getLegalMoves(state.board, state.currentPlayer, state.koPoint);
+  
+  // 合法着点少且局势已定，考虑 PASS
+  if (legalMoves.length < 5 && totalStones > 50) {
+    return true;
+  }
+  
+  return false;
 }

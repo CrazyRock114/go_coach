@@ -17,32 +17,44 @@ import {
   createEmptyBoard,
   loadBoard,
   getAIMove,
+  passMove,
+  resignGame,
+  calculateGameResult,
+  checkTwoPasses,
+  shouldAIPass,
+  type GameResult,
 } from '@/lib/go-engine';
 
 // 游戏动作类型
 type GameAction =
   | { type: 'PLAY_MOVE'; position: Position }
+  | { type: 'PASS' }
+  | { type: 'RESIGN' }
   | { type: 'UNDO_MOVE' }
   | { type: 'RESET' }
   | { type: 'SET_BOARD_SIZE'; size: 9 | 13 | 19 }
   | { type: 'SET_MODE'; mode: GameMode }
   | { type: 'SET_AI_PLAYER'; player: Player | null }
+  | { type: 'SET_AI_DIFFICULTY'; difficulty: 'easy' | 'medium' | 'hard' }
   | { type: 'AI_MOVE' }
   | { type: 'LOAD_PROBLEM'; problem: Problem }
   | { type: 'CLEAR_HIGHLIGHT' }
   | { type: 'SET_HIGHLIGHT'; positions: Position[] }
-  | { type: 'RESTORE_FROM_HISTORY'; step: number };
+  | { type: 'RESTORE_FROM_HISTORY'; step: number }
+  | { type: 'SET_GAME_RESULT'; result: GameResult | null };
 
 // 游戏上下文状态
 interface GameContextState {
   gameState: GameState;
   mode: GameMode;
   aiPlayer: Player | null;
+  aiDifficulty: 'easy' | 'medium' | 'hard';
   isAIThinking: boolean;
   highlightPositions: Position[];
   currentProblem: Problem | null;
   problemAnswer: Position | null;
   showExplanation: boolean;
+  gameResult: GameResult | null;
 }
 
 // 初始状态
@@ -50,11 +62,13 @@ const initialState: GameContextState = {
   gameState: createGameState(9),
   mode: 'free',
   aiPlayer: null,
+  aiDifficulty: 'medium',
   isAIThinking: false,
   highlightPositions: [],
   currentProblem: null,
   problemAnswer: null,
   showExplanation: false,
+  gameResult: null,
 };
 
 // Reducer
@@ -100,16 +114,56 @@ function gameReducer(state: GameContextState, action: GameAction): GameContextSt
         highlightPositions: [],
         problemAnswer: null,
         showExplanation: false,
+        gameResult: null,
       };
     }
 
-    case 'SET_BOARD_SIZE': {
+    case 'PASS': {
+      if (state.gameState.isOver || state.mode === 'problem') return state;
+      
+      const newGameState = passMove(state.gameState);
+      
+      // 检查是否连续两次 PASS（结束游戏）
+      if (checkTwoPasses(newGameState.history)) {
+        const result = calculateGameResult(newGameState);
+        return {
+          ...state,
+          gameState: { ...newGameState, isOver: true },
+          gameResult: result,
+          isAIThinking: false,
+        };
+      }
+      
       return {
         ...state,
-        gameState: createGameState(action.size),
-        highlightPositions: [],
-        problemAnswer: null,
-        showExplanation: false,
+        gameState: newGameState,
+        gameResult: null,
+      };
+    }
+
+    case 'RESIGN': {
+      if (state.gameState.isOver || state.mode === 'problem') return state;
+      
+      const result = resignGame(state.gameState);
+      return {
+        ...state,
+        gameState: { ...state.gameState, isOver: true },
+        gameResult: result,
+        isAIThinking: false,
+      };
+    }
+
+    case 'SET_GAME_RESULT': {
+      return {
+        ...state,
+        gameResult: action.result,
+      };
+    }
+
+    case 'SET_AI_DIFFICULTY': {
+      return {
+        ...state,
+        aiDifficulty: action.difficulty,
       };
     }
 
@@ -130,12 +184,42 @@ function gameReducer(state: GameContextState, action: GameAction): GameContextSt
     case 'AI_MOVE': {
       if (state.isAIThinking || !state.aiPlayer) return state;
       if (state.gameState.currentPlayer !== state.aiPlayer) return state;
+      if (state.gameState.isOver) return state;
 
-      const aiMove = getSimpleAIMove(state.gameState);
-      if (!aiMove) return state;
+      // 使用增强版 AI
+      const aiMove = getAIMove(state.gameState, state.aiDifficulty);
+      if (!aiMove) {
+        // AI 无法落子，自动 PASS
+        const newGameState = passMove(state.gameState);
+        if (checkTwoPasses(newGameState.history)) {
+          const result = calculateGameResult(newGameState);
+          return {
+            ...state,
+            gameState: { ...newGameState, isOver: true },
+            gameResult: result,
+            isAIThinking: false,
+          };
+        }
+        return {
+          ...state,
+          gameState: newGameState,
+          isAIThinking: false,
+        };
+      }
 
       const newGameState = playMove(state.gameState, aiMove, false);
       if (!newGameState) return state;
+
+      // 检查连续 PASS
+      if (checkTwoPasses(newGameState.history)) {
+        const result = calculateGameResult(newGameState);
+        return {
+          ...state,
+          gameState: { ...newGameState, isOver: true },
+          gameResult: result,
+          isAIThinking: false,
+        };
+      }
 
       return {
         ...state,
@@ -235,11 +319,14 @@ interface GameContextValue {
   state: GameContextState;
   dispatch: React.Dispatch<GameAction>;
   playMove: (position: Position) => void;
+  pass: () => void;
+  resign: () => void;
   undoMove: () => void;
   reset: () => void;
   setBoardSize: (size: 9 | 13 | 19) => void;
   setMode: (mode: GameMode) => void;
   setAIPlayer: (player: Player | null) => void;
+  setAIDifficulty: (difficulty: 'easy' | 'medium' | 'hard') => void;
   showHint: () => void;
   nextProblem: () => void;
 }
@@ -259,19 +346,31 @@ export function GameProvider({ children }: { children: ReactNode }) {
       !state.isAIThinking &&
       !state.gameState.isOver
     ) {
-      dispatch({ type: 'SET_AI_PLAYER', player: state.aiPlayer });
+      // 根据难度调整思考时间
+      const thinkTime = {
+        easy: 600,
+        medium: 1000,
+        hard: 1500,
+      }[state.aiDifficulty];
       
-      // 添加延迟让 AI 看起来在"思考"
       const timeoutId = setTimeout(() => {
         dispatch({ type: 'AI_MOVE' });
-      }, 800);
+      }, thinkTime);
 
       return () => clearTimeout(timeoutId);
     }
-  }, [state.gameState.currentPlayer, state.aiPlayer, state.isAIThinking, state.mode, state.gameState.isOver]);
+  }, [state.gameState.currentPlayer, state.aiPlayer, state.isAIThinking, state.mode, state.gameState.isOver, state.aiDifficulty]);
 
   const playMoveHandler = useCallback((position: Position) => {
     dispatch({ type: 'PLAY_MOVE', position });
+  }, []);
+
+  const passHandler = useCallback(() => {
+    dispatch({ type: 'PASS' });
+  }, []);
+
+  const resignHandler = useCallback(() => {
+    dispatch({ type: 'RESIGN' });
   }, []);
 
   const undoMoveHandler = useCallback(() => {
@@ -297,6 +396,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setAIDifficultyHandler = useCallback((difficulty: 'easy' | 'medium' | 'hard') => {
+    dispatch({ type: 'SET_AI_DIFFICULTY', difficulty });
+  }, []);
+
   const showHintHandler = useCallback(() => {
     if (state.currentProblem) {
       dispatch({
@@ -314,11 +417,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
     state,
     dispatch,
     playMove: playMoveHandler,
+    pass: passHandler,
+    resign: resignHandler,
     undoMove: undoMoveHandler,
     reset: resetHandler,
     setBoardSize: setBoardSizeHandler,
     setMode: setModeHandler,
     setAIPlayer: setAIPlayerHandler,
+    setAIDifficulty: setAIDifficultyHandler,
     showHint: showHintHandler,
     nextProblem: nextProblemHandler,
   };
