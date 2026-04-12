@@ -2,7 +2,7 @@
 
 import React, { useMemo, useCallback } from 'react';
 import { Position, Board, Player } from '@/lib/types';
-import { getStarPoints, isLegalMove, isEmpty } from '@/lib/go-engine';
+import { getStarPoints, isLegalMove } from '@/lib/go-engine';
 
 interface GoBoardProps {
   board: Board;
@@ -50,243 +50,303 @@ export default function GoBoard({
   // 坐标标签
   const letters = 'ABCDEFGHJKLMNOPQRSTUVWXYZ'.slice(0, size);
 
-  return (
-    <div className={`relative ${className}`}>
-      {/* 坐标标签 - 顶部 */}
-      {showCoordinates && (
-        <div
-          className="absolute top-0 left-0 right-0 flex"
-          style={{ marginLeft: '28px', marginRight: '28px' }}
-        >
-          {letters.split('').map((letter, i) => (
-            <div
-              key={`top-${i}`}
-              className="flex-1 text-center text-xs text-[var(--color-text-muted)] font-mono"
-            >
-              {letter}
-            </div>
-          ))}
-        </div>
-      )}
+  // 交叉点在 inset-8px 容器中的百分比位置
+  // 同样用于坐标标签定位，因为标签容器与棋盘同宽/同高
+  const getPct = (i: number) => `${(i / (size - 1)) * 100}%`;
 
-      {/* 棋盘主体 */}
-      <div className="flex pt-6">
-        {/* 左侧坐标 */}
+  // 坐标标签定位公式（与网格线完全一致）
+  // grid 区域 inset = 8px，交叉点 i 的位置 = 8px + (i/(size-1)) * (100% - 16px)
+  const gridInset = 8;
+  const getCoordLeft = (i: number) =>
+    `calc(${gridInset}px + ${getPct(i)} * (100% - ${gridInset * 2}px) / 100%)`;
+  const getCoordTop = (i: number) =>
+    `calc(${gridInset}px + ${getPct(i)} * (100% - ${gridInset * 2}px) / 100%)`;
+
+  return (
+    <div className={`relative select-none ${className}`}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: showCoordinates ? '24px 1fr 24px' : '1fr',
+          gridTemplateRows: showCoordinates ? '20px 1fr 16px' : '1fr',
+          width: '100%',
+          maxWidth: '600px',
+        }}
+      >
+        {/* ===== 顶栏 ===== */}
         {showCoordinates && (
-          <div className="flex flex-col justify-around mr-2" style={{ height: '100%' }}>
-            {Array.from({ length: size }, (_, i) => size - i).map((num, i) => (
-              <div
-                key={`left-${i}`}
-                className="text-xs text-[var(--color-text-muted)] font-mono text-right w-5"
-              >
-                {num}
-              </div>
-            ))}
-          </div>
+          <>
+            {/* 左上角空白 */}
+            <div />
+            {/* 顶部字母 */}
+            <div className="relative">
+              {letters.split('').map((letter, i) => (
+                <span
+                  key={`top-${i}`}
+                  className="absolute text-[11px] text-[var(--color-text-muted)] font-mono leading-none"
+                  style={{
+                    left: getCoordLeft(i),
+                    top: '4px',
+                    transform: 'translateX(-50%)',
+                  }}
+                >
+                  {letter}
+                </span>
+              ))}
+            </div>
+            {/* 右上角空白 */}
+            <div />
+          </>
         )}
 
-        {/* 棋盘网格 */}
-        <div
-          className="relative bg-[var(--color-board)] rounded shadow-lg overflow-hidden"
-          style={{
-            aspectRatio: '1',
-            width: '100%',
-            maxWidth: '600px',
-          }}
-        >
-          {/* 木纹背景 */}
+        {/* ===== 中间行 ===== */}
+        <>
+          {/* 左侧数字 */}
+          {showCoordinates && (
+            <div className="relative">
+              {Array.from({ length: size }, (_, i) => size - i).map((num, i) => (
+                <span
+                  key={`left-${i}`}
+                  className="absolute text-[11px] text-[var(--color-text-muted)] font-mono leading-none text-right"
+                  style={{
+                    top: getCoordTop(i),
+                    right: '4px',
+                    transform: 'translateY(-50%)',
+                  }}
+                >
+                  {num}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* 棋盘主体 */}
           <div
-            className="absolute inset-0 opacity-20"
-            style={{
-              backgroundImage: `
-                repeating-linear-gradient(
-                  90deg,
-                  transparent,
-                  transparent 2px,
-                  rgba(139, 115, 85, 0.1) 2px,
-                  rgba(139, 115, 85, 0.1) 4px
-                )
-              `,
-            }}
-          />
+            className="relative bg-[var(--color-board)] rounded shadow-lg overflow-hidden"
+            style={{ aspectRatio: '1', width: '100%' }}
+          >
+            {/* 木纹背景 */}
+            <div
+              className="absolute inset-0 opacity-20"
+              style={{
+                backgroundImage: `
+                  repeating-linear-gradient(
+                    90deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(139, 115, 85, 0.1) 2px,
+                    rgba(139, 115, 85, 0.1) 4px
+                  )
+                `,
+              }}
+            />
 
-          {/* 棋盘网格 */}
-          <div className="absolute inset-2">
-            {/* 水平线 */}
-            {Array.from({ length: size }, (_, i) => (
-              <div
-                key={`h-${i}`}
-                className="absolute left-0 right-0 h-[1px] bg-[var(--color-board-lines)]"
-                style={{
-                  top: `${(i / (size - 1)) * 100}%`,
-                }}
-              />
-            ))}
+            {/* 棋盘网格 (inset 8px) */}
+            <div className="absolute" style={{ inset: `${gridInset}px` }}>
+              {/* 水平线 */}
+              {Array.from({ length: size }, (_, i) => (
+                <div
+                  key={`h-${i}`}
+                  className="absolute left-0 right-0 h-[1px] bg-[var(--color-board-lines)]"
+                  style={{ top: getPct(i) }}
+                />
+              ))}
 
-            {/* 垂直线 */}
-            {Array.from({ length: size }, (_, i) => (
-              <div
-                key={`v-${i}`}
-                className="absolute top-0 bottom-0 w-[1px] bg-[var(--color-board-lines)]"
-                style={{
-                  left: `${(i / (size - 1)) * 100}%`,
-                }}
-              />
-            ))}
+              {/* 垂直线 */}
+              {Array.from({ length: size }, (_, i) => (
+                <div
+                  key={`v-${i}`}
+                  className="absolute top-0 bottom-0 w-[1px] bg-[var(--color-board-lines)]"
+                  style={{ left: getPct(i) }}
+                />
+              ))}
 
-            {/* 星位点 */}
-            {starPoints.map((point, i) => (
-              <div
-                key={`star-${i}`}
-                className="absolute bg-[var(--color-board-lines)] rounded-full transform -translate-x-1/2 -translate-y-1/2"
-                style={{
-                  left: `${(point.x / (size - 1)) * 100}%`,
-                  top: `${(point.y / (size - 1)) * 100}%`,
-                  width: size === 9 ? '8px' : '6px',
-                  height: size === 9 ? '8px' : '6px',
-                }}
-              />
-            ))}
-          </div>
+              {/* 星位点 */}
+              {starPoints.map((point, i) => (
+                <div
+                  key={`star-${i}`}
+                  className="absolute bg-[var(--color-board-lines)] rounded-full"
+                  style={{
+                    left: getPct(point.x),
+                    top: getPct(point.y),
+                    width: size === 9 ? '8px' : '6px',
+                    height: size === 9 ? '8px' : '6px',
+                    transform: 'translate(-50%, -50%)',
+                  }}
+                />
+              ))}
+            </div>
 
-          {/* 可点击区域 */}
-          {interactive && (
-            <div className="absolute inset-2">
-              {Array.from({ length: size }, (_, y) =>
-                Array.from({ length: size }, (_, x) => {
-                  const pos = { x, y };
-                  const isEmpty = board[y][x] === 0;
-                  const isHighlight = isHighlighted(pos);
-                  const isLastMove = lastMove?.x === x && lastMove?.y === y;
-                  const isKO = koPoint?.x === x && koPoint?.y === y;
-                  const canPlace =
-                    isEmpty &&
-                    (onMove ? isLegalMove(board, pos, currentPlayer, koPoint ?? null) : true);
+            {/* 可点击区域 + 棋子 */}
+            {interactive && (
+              <div className="absolute" style={{ inset: `${gridInset}px` }}>
+                {Array.from({ length: size }, (_, y) =>
+                  Array.from({ length: size }, (_, x) => {
+                    const pos = { x, y };
+                    const cellEmpty = board[y][x] === 0;
+                    const isHighlight = isHighlighted(pos);
+                    const isLastMove = lastMove?.x === x && lastMove?.y === y;
+                    const isKO = koPoint?.x === x && koPoint?.y === y;
+                    const canPlace =
+                      cellEmpty &&
+                      (onMove ? isLegalMove(board, pos, currentPlayer, koPoint ?? null) : true);
 
-                  return (
-                    <button
-                      key={`cell-${x}-${y}`}
-                      onClick={() => handleClick(x, y)}
-                      disabled={!canPlace}
-                      className={`
-                        absolute transform -translate-x-1/2 -translate-y-1/2
-                        transition-all duration-150
-                        ${canPlace ? 'cursor-pointer' : 'cursor-default'}
-                        hover:scale-110
-                      `}
-                      style={{
-                        left: `${(x / (size - 1)) * 100}%`,
-                        top: `${(y / (size - 1)) * 100}%`,
-                        width: `${100 / size}%`,
-                        height: `${100 / size}%`,
-                      }}
-                    >
-                      {/* 预览棋子（悬停时） */}
-                      {isEmpty && canPlace && (
-                        <span
-                          className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 rounded-full opacity-0 hover:opacity-20 transition-opacity"
-                          style={{
-                            background:
-                              currentPlayer === 1
-                                ? 'var(--color-stone-black)'
-                                : 'var(--color-stone-white)',
-                            boxShadow:
-                              currentPlayer === 1
-                                ? 'var(--color-stone-black-shadow)'
-                                : 'var(--color-stone-white-shadow)',
-                          }}
-                        />
-                      )}
+                    return (
+                      <button
+                        key={`cell-${x}-${y}`}
+                        onClick={() => handleClick(x, y)}
+                        disabled={!canPlace}
+                        className={`
+                          absolute
+                          transition-all duration-150
+                          ${canPlace ? 'cursor-pointer' : 'cursor-default'}
+                          hover:scale-110
+                        `}
+                        style={{
+                          left: getPct(x),
+                          top: getPct(y),
+                          width: `${100 / size}%`,
+                          height: `${100 / size}%`,
+                          transform: 'translate(-50%, -50%)',
+                        }}
+                      >
+                        {/* 预览棋子（悬停时） */}
+                        {cellEmpty && canPlace && (
+                          <span
+                            className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 rounded-full opacity-0 hover:opacity-20 transition-opacity"
+                            style={{
+                              background:
+                                currentPlayer === 1
+                                  ? 'var(--color-stone-black)'
+                                  : 'var(--color-stone-white)',
+                              boxShadow:
+                                currentPlayer === 1
+                                  ? 'var(--color-stone-black-shadow)'
+                                  : 'var(--color-stone-white-shadow)',
+                            }}
+                          />
+                        )}
 
-                      {/* 棋子 */}
-                      {board[y][x] !== 0 && (
+                        {/* 棋子 */}
+                        {board[y][x] !== 0 && (
+                          <Stone
+                            player={board[y][x] as Player}
+                            isLastMove={isLastMove}
+                            size={size}
+                          />
+                        )}
+
+                        {/* 高亮标记 */}
+                        {isHighlight && (
+                          <span
+                            className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 rounded-full animate-pulse"
+                            style={{
+                              width: '50%',
+                              height: '50%',
+                              backgroundColor: 'rgba(198, 93, 59, 0.5)',
+                              border: '2px solid var(--color-accent)',
+                            }}
+                          />
+                        )}
+
+                        {/* KO 点标记 */}
+                        {isKO && (
+                          <span className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-red-500 opacity-60" />
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {/* 非交互模式的棋子显示 */}
+            {!interactive && (
+              <div className="absolute" style={{ inset: `${gridInset}px` }}>
+                {Array.from({ length: size }, (_, y) =>
+                  Array.from({ length: size }, (_, x) => {
+                    if (board[y][x] === 0) return null;
+                    const isHighlight = isHighlighted({ x, y });
+                    const isLastMove = lastMove?.x === x && lastMove?.y === y;
+
+                    return (
+                      <span
+                        key={`stone-${x}-${y}`}
+                        className="absolute"
+                        style={{
+                          left: getPct(x),
+                          top: getPct(y),
+                          transform: 'translate(-50%, -50%)',
+                        }}
+                      >
                         <Stone
                           player={board[y][x] as Player}
                           isLastMove={isLastMove}
                           size={size}
                         />
-                      )}
-
-                      {/* 高亮标记 */}
-                      {isHighlight && (
-                        <span
-                          className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 rounded-full animate-pulse"
-                          style={{
-                            width: '50%',
-                            height: '50%',
-                            backgroundColor: 'rgba(198, 93, 59, 0.5)',
-                            border: '2px solid var(--color-accent)',
-                          }}
-                        />
-                      )}
-
-                      {/* KO 点标记 */}
-                      {isKO && (
-                        <span
-                          className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-red-500 opacity-60"
-                        />
-                      )}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          )}
-
-          {/* 非交互模式的棋子显示 */}
-          {!interactive && (
-            <div className="absolute inset-2">
-              {Array.from({ length: size }, (_, y) =>
-                Array.from({ length: size }, (_, x) => {
-                  if (board[y][x] === 0) return null;
-                  const isHighlight = isHighlighted({ x, y });
-                  const isLastMove = lastMove?.x === x && lastMove?.y === y;
-
-                  return (
-                    <span
-                      key={`stone-${x}-${y}`}
-                      className="absolute transform -translate-x-1/2 -translate-y-1/2"
-                      style={{
-                        left: `${(x / (size - 1)) * 100}%`,
-                        top: `${(y / (size - 1)) * 100}%`,
-                      }}
-                    >
-                      <Stone
-                        player={board[y][x] as Player}
-                        isLastMove={isLastMove}
-                        size={size}
-                      />
-                      {isHighlight && (
-                        <span
-                          className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 rounded-full animate-pulse"
-                          style={{
-                            width: '50%',
-                            height: '50%',
-                            backgroundColor: 'rgba(198, 93, 59, 0.5)',
-                            border: '2px solid var(--color-accent)',
-                          }}
-                        />
-                      )}
-                    </span>
-                  );
-                })
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* 右侧坐标 */}
-        {showCoordinates && (
-          <div className="flex flex-col justify-around ml-2" style={{ height: '100%' }}>
-            {Array.from({ length: size }, (_, i) => size - i).map((num, i) => (
-              <div
-                key={`right-${i}`}
-                className="text-xs text-[var(--color-text-muted)] font-mono text-left w-5"
-              >
-                {num}
+                        {isHighlight && (
+                          <span
+                            className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 rounded-full animate-pulse"
+                            style={{
+                              width: '50%',
+                              height: '50%',
+                              backgroundColor: 'rgba(198, 93, 59, 0.5)',
+                              border: '2px solid var(--color-accent)',
+                            }}
+                          />
+                        )}
+                      </span>
+                    );
+                  })
+                )}
               </div>
-            ))}
+            )}
           </div>
+
+          {/* 右侧数字 */}
+          {showCoordinates && (
+            <div className="relative">
+              {Array.from({ length: size }, (_, i) => size - i).map((num, i) => (
+                <span
+                  key={`right-${i}`}
+                  className="absolute text-[11px] text-[var(--color-text-muted)] font-mono leading-none text-left"
+                  style={{
+                    top: getCoordTop(i),
+                    left: '4px',
+                    transform: 'translateY(-50%)',
+                  }}
+                >
+                  {num}
+                </span>
+              ))}
+            </div>
+          )}
+        </>
+
+        {/* ===== 底栏 ===== */}
+        {showCoordinates && (
+          <>
+            {/* 左下角空白 */}
+            <div />
+            {/* 底部字母 */}
+            <div className="relative">
+              {letters.split('').map((letter, i) => (
+                <span
+                  key={`bottom-${i}`}
+                  className="absolute text-[11px] text-[var(--color-text-muted)] font-mono leading-none"
+                  style={{
+                    left: getCoordLeft(i),
+                    bottom: '2px',
+                    transform: 'translateX(-50%)',
+                  }}
+                >
+                  {letter}
+                </span>
+              ))}
+            </div>
+            {/* 右下角空白 */}
+            <div />
+          </>
         )}
       </div>
     </div>
