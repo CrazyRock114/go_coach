@@ -74,9 +74,25 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
   // 胜负结果文本
   const getResultText = () => {
     if (!gameResult) return '';
-    const winner = gameResult.winner === 0 ? '和棋' : gameResult.winner === 1 ? '黑棋' : '白棋';
-    const reason = gameResult.reason === 'resign' ? '投降' : gameResult.reason === 'two_passes' ? '双方连续PASS' : '数子';
-    return `${winner}胜 (${reason})`;
+    
+    let winnerText: string;
+    if (gameResult.reason === 'resign') {
+      // 投降：winner 是投降方的对手
+      winnerText = gameResult.winner === 1 ? '黑棋' : '白棋';
+    } else {
+      // 数子：根据 margin 判断
+      if (gameResult.margin > 0) {
+        winnerText = '黑棋';
+      } else if (gameResult.margin < 0) {
+        winnerText = '白棋';
+      } else {
+        return '和棋';
+      }
+    }
+    
+    const reason = gameResult.reason === 'resign' ? '投降' : 
+                   gameResult.reason === 'two_passes' ? '双方连续PASS' : '数子';
+    return `${winnerText}胜 (${reason})`;
   };
 
   return (
@@ -97,8 +113,8 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
             <div>黑棋: {gameResult.blackScore.toFixed(1)} 目</div>
             <div>白棋: {gameResult.whiteScore.toFixed(1)} 目</div>
             <div className="mt-1 font-medium">
-              {gameResult.margin > 0 ? `黑胜 ${gameResult.margin.toFixed(1)} 目` : 
-               gameResult.margin < 0 ? `白胜 ${Math.abs(gameResult.margin).toFixed(1)} 目` : '和棋'}
+              {gameResult.margin > 0 ? `${gameResult.winner === 1 ? '黑' : '白'}胜 ${gameResult.margin.toFixed(1)} 目` : 
+               gameResult.margin < 0 ? `${gameResult.winner === 1 ? '黑' : '白'}胜 ${Math.abs(gameResult.margin).toFixed(1)} 目` : '和棋'}
             </div>
           </div>
           <Button
