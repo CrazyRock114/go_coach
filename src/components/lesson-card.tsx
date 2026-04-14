@@ -63,6 +63,7 @@ export function ProblemCard({ problem, onSelect, isActive = false }: ProblemCard
     '死活': BookOpen,
     '对杀': Brain,
     '官子': BookOpen,
+    '规则': BookOpen,
   };
 
   const Icon = categoryIcons[problem.category] || Brain;
