@@ -167,6 +167,17 @@ function gameReducer(state: GameContextState, action: GameAction): GameContextSt
       };
     }
 
+    case 'SET_BOARD_SIZE': {
+      return {
+        ...state,
+        gameState: createGameState(action.size),
+        highlightPositions: [],
+        problemAnswer: null,
+        showExplanation: false,
+        gameResult: null,
+      };
+    }
+
     case 'SET_MODE': {
       return {
         ...state,

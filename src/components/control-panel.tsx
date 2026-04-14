@@ -237,7 +237,6 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
                 variant={gameState.boardSize === size ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => handleSizeChange(size)}
-                disabled={isAIMode && gameState.history.length > 0}
                 className={
                   gameState.boardSize === size
                     ? 'bg-[var(--color-wood-dark)] hover:bg-[var(--color-wood-dark)]'
