@@ -330,7 +330,7 @@ export function evaluateMove(
       // 可以吃掉对方棋子
       score += oppGroup.stones.length * 20;
     } else if (libCount === 2) {
-      // 威胁对方的棋（双叫吃潜力）
+      // 威胁对方的棋（双打吃潜力）
       const canDouble = checkForDoubleAtari(newBoard, oppGroup, opponent);
       score += canDouble ? 25 : 10;
     } else if (libCount === 3) {
@@ -415,7 +415,7 @@ export function evaluateMove(
   return score;
 }
 
-// 检查是否能形成双叫吃
+// 检查是否能形成双打吃
 function checkForDoubleAtari(board: Board, targetGroup: StoneGroup, player: Player): boolean {
   // 找到目标棋子的所有气
   const liberties = targetGroup.liberties;

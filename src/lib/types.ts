@@ -136,7 +136,7 @@ export interface MoveStep {
 export const PROBLEMS_DATA: Problem[] = [
   {
     id: 'p1',
-    title: '叫吃',
+    title: '打吃',
     description: '白子仅剩一口气，黑棋如何提吃？',
     difficulty: '入门',
     category: '吃子',
@@ -155,12 +155,12 @@ export const PROBLEMS_DATA: Problem[] = [
     ],
     correctMove: { x: 4, y: 4 },
     hint: '堵住白子最后一口气',
-    explanation: '白子只剩下方一口气，黑棋落子堵住即可提吃，这是最基础的叫吃。',
+    explanation: '白子只剩下方一口气，黑棋落子堵住即可提吃，这是最基础的打吃。',
   },
   {
     id: 'p2',
-    title: '双叫吃',
-    description: '一手棋同时叫吃两块白棋，白棋只能救一块',
+    title: '双打吃',
+    description: '一手棋同时打吃两块白棋，白棋只能救一块',
     difficulty: '入门',
     category: '吃子',
     boardSize: 9,
@@ -178,7 +178,7 @@ export const PROBLEMS_DATA: Problem[] = [
     ],
     correctMove: { x: 4, y: 3 },
     hint: '找同时威胁两块白棋的那一点',
-    explanation: '黑棋落在中间，同时叫吃左右两块白棋，白棋只能救一块，另一块必死，这就是"双叫吃"。',
+    explanation: '黑棋落在中间，同时打吃左右两块白棋，白棋只能救一块，另一块必死，这就是"双打吃"。',
   },
   {
     id: 'p3',
@@ -224,7 +224,7 @@ export const PROBLEMS_DATA: Problem[] = [
     ],
     correctMove: { x: 5, y: 4 },
     hint: '从白棋逃跑的方向堵住一口气',
-    explanation: '黑棋从右侧紧气，白子被叫吃后只能向下方逃跑，黑棋继续追击即可形成征吃。',
+    explanation: '黑棋从右侧紧气，白子被打吃后只能向下方逃跑，黑棋继续追击即可形成征吃。',
   },
   {
     id: 'p5',
@@ -247,7 +247,7 @@ export const PROBLEMS_DATA: Problem[] = [
     ],
     correctMove: { x: 4, y: 2 },
     hint: '封住白棋向上方的出路',
-    explanation: '黑棋落在上方封锁白棋出路，两颗白子仅剩下方一口气，形成叫吃。这就是"封头"的技巧。',
+    explanation: '黑棋落在上方封锁白棋出路，两颗白子仅剩下方一口气，形成打吃。这就是"封头"的技巧。',
   },
   {
     id: 'p6',
@@ -274,8 +274,8 @@ export const PROBLEMS_DATA: Problem[] = [
   },
   {
     id: 'p7',
-    title: '连接叫吃',
-    description: '一手棋同时连接两块黑棋，并叫吃白子',
+    title: '连接打吃',
+    description: '一手棋同时连接两块黑棋，并打吃白子',
     difficulty: '初级',
     category: '死活',
     boardSize: 9,
@@ -293,7 +293,7 @@ export const PROBLEMS_DATA: Problem[] = [
     ],
     correctMove: { x: 3, y: 3 },
     hint: '找到同时连接己方和威胁对方的那一点',
-    explanation: '黑棋落在中间，左右两块黑棋合为一体，同时白子只剩一口气被叫吃，一子双效。',
+    explanation: '黑棋落在中间，左右两块黑棋合为一体，同时白子只剩一口气被打吃，一子双效。',
   },
   {
     id: 'p8',
@@ -316,6 +316,6 @@ export const PROBLEMS_DATA: Problem[] = [
     ],
     correctMove: { x: 4, y: 4 },
     hint: '点入白棋中间的空位',
-    explanation: '黑棋点入白棋中间空位，三颗白子只剩上方一口气，形成叫吃。这是"点杀"的手筋。',
+    explanation: '黑棋点入白棋中间空位，三颗白子只剩上方一口气，形成打吃。这是"点杀"的手筋。',
   },
 ];
