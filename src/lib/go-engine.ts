@@ -687,14 +687,16 @@ function calculateTerritory(
 
     if (checked.has(key)) continue;
     checked.add(key);
-    visited.add(key);
 
     if (board[pos.y][pos.x] === 1) {
       touchesBlack = true;
+      // 不加入 visited，让 countScore 主循环能正确计数棋子
     } else if (board[pos.y][pos.x] === 2) {
       touchesWhite = true;
+      // 不加入 visited，让 countScore 主循环能正确计数棋子
     } else {
       territory.push(pos);
+      visited.add(key); // 只把空点加入 visited
       for (const neighbor of getNeighbors(pos)) {
         if (isOnBoard(board, neighbor)) {
           const nKey = `${neighbor.x},${neighbor.y}`;

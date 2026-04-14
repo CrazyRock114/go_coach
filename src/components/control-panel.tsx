@@ -68,11 +68,12 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
     ? problemAnswer.x === currentProblem.correctMove.x && problemAnswer.y === currentProblem.correctMove.y
     : false;
 
-  // 计算当前分数：双方各有 2+ 子时才显示实时形势（避免开局虚高）
-  const blackCount = gameState.board.flat().filter((c: number) => c === 1).length;
-  const whiteCount = gameState.board.flat().filter((c: number) => c === 2).length;
-  const canShowScore = blackCount >= 2 && whiteCount >= 2;
-  const score = canShowScore ? countScore(gameState.board) : null;
+  // 对局中统计棋子与提子数；终局时使用中国规则计分
+  const blackStones = gameState.board.flat().filter((c: number) => c === 1).length;
+  const whiteStones = gameState.board.flat().filter((c: number) => c === 2).length;
+  const blackCaptures = gameState.history.reduce((sum: number, m) => m.player === 1 ? sum + m.capturedStones.length : sum, 0);
+  const whiteCaptures = gameState.history.reduce((sum: number, m) => m.player === 2 ? sum + m.capturedStones.length : sum, 0);
+  const finalScore = isGameOver ? countScore(gameState.board) : null;
 
   // 胜负结果文本
   const getResultText = () => {
@@ -165,30 +166,41 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
         </div>
       )}
 
-      {/* 实时比分 */}
-      {score && !isGameOver && (
+      {/* 对局中：棋子与提子统计 */}
+      {!isGameOver && !gameResult && (
         <div className="mb-4 p-3 bg-white/50 rounded-lg">
-          <div className="text-sm text-[var(--color-text-secondary)] mb-1">当前形势</div>
-          <div className="text-xs text-[var(--color-text-muted)] mb-2">中国规则（子+地），白贴6.5目</div>
-          <div className="flex justify-between text-sm">
-            <span className={score.black >= score.white ? 'text-green-600 font-medium' : 'text-[var(--color-text-secondary)]'}>
-              黑: {score.black.toFixed(1)}
-            </span>
-            <span className={score.white >= score.black ? 'text-green-600 font-medium' : 'text-[var(--color-text-secondary)]'}>
-              白: {score.white.toFixed(1)}
+          <div className="text-sm text-[var(--color-text-secondary)] mb-2">对局信息</div>
+          <div className="flex justify-between text-sm mb-1">
+            <span className="text-[var(--color-text-secondary)]">
+              黑子: {blackStones}　提子: {blackCaptures}
             </span>
           </div>
-          <div className="text-xs text-center mt-1 text-[var(--color-text-muted)]">
-            {score.black > score.white ? '黑优势' : score.white > score.black ? '白优势' : '局势相当'}
+          <div className="flex justify-between text-sm">
+            <span className="text-[var(--color-text-secondary)]">
+              白子: {whiteStones}　提子: {whiteCaptures}
+            </span>
+          </div>
+          <div className="text-xs text-center mt-2 text-[var(--color-text-muted)]">
+            终局后显示中国规则计分
           </div>
         </div>
       )}
 
-      {/* 开局提示：棋子不足时不显示形势 */}
-      {!isGameOver && !score && !gameResult && (
-        <div className="mb-4 p-3 bg-white/30 rounded-lg">
-          <div className="text-xs text-[var(--color-text-muted)] text-center">
-            双方各下 3 手后显示形势判断
+      {/* 终局得分 */}
+      {isGameOver && finalScore && (
+        <div className="mb-4 p-3 bg-amber-50/80 rounded-lg border border-amber-200">
+          <div className="text-sm text-[var(--color-text-secondary)] mb-1">终局得分（中国规则）</div>
+          <div className="text-xs text-[var(--color-text-muted)] mb-2">子+地，白贴6.5目</div>
+          <div className="flex justify-between text-sm">
+            <span className={finalScore.black >= finalScore.white ? 'text-green-600 font-medium' : 'text-[var(--color-text-secondary)]'}>
+              黑: {finalScore.black.toFixed(1)}
+            </span>
+            <span className={finalScore.white >= finalScore.black ? 'text-green-600 font-medium' : 'text-[var(--color-text-secondary)]'}>
+              白: {finalScore.white.toFixed(1)}
+            </span>
+          </div>
+          <div className="text-xs text-center mt-1 text-[var(--color-text-muted)]">
+            {finalScore.black > finalScore.white ? '黑胜' : finalScore.white > finalScore.black ? '白胜' : '和棋'}
           </div>
         </div>
       )}
