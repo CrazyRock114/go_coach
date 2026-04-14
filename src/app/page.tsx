@@ -10,11 +10,11 @@ import { useGame } from '@/context/game-context';
 import { BookOpen, Brain, Gamepad2, ArrowRight, Sparkles } from 'lucide-react';
 
 export default function HomePage() {
-  const { state, playMove, dispatch } = useGame();
+  const { state, playMove, setAIPlayer } = useGame();
 
   // 首页默认开启 AI 对弈
   useEffect(() => {
-    dispatch({ type: 'SET_AI_PLAYER', player: 2 });
+    setAIPlayer(2);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
