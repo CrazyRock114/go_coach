@@ -79,24 +79,14 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
   const getResultText = () => {
     if (!gameResult) return '';
     
-    let winnerText: string;
-    if (gameResult.reason === 'resign') {
-      // 投降：winner 是投降方的对手
-      winnerText = gameResult.winner === 1 ? '黑棋' : '白棋';
-    } else {
-      // 数子：根据 margin 判断
-      if (gameResult.margin > 0) {
-        winnerText = '黑棋';
-      } else if (gameResult.margin < 0) {
-        winnerText = '白棋';
-      } else {
-        return '和棋';
-      }
-    }
+    const winnerText = gameResult.winner === 1 ? '黑棋' : '白棋';
+    const reason = gameResult.reason === 'resign' ? '中盘胜(对方投降)' : 
+                   gameResult.reason === 'two_passes' ? '数子胜(双方停手)' : '数子胜';
     
-    const reason = gameResult.reason === 'resign' ? '投降' : 
-                   gameResult.reason === 'two_passes' ? '双方连续PASS' : '数子';
-    return `${winnerText}胜 (${reason})`;
+    if (gameResult.winner === 0) return '和棋';
+    
+    const margin = Math.abs(gameResult.blackScore - gameResult.whiteScore);
+    return `${winnerText}${reason}，胜 ${margin.toFixed(1)} 目`;
   };
 
   return (
@@ -115,11 +105,7 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
           </div>
           <div className="text-sm text-amber-700">
             <div>黑棋: {gameResult.blackScore.toFixed(1)} 目</div>
-            <div>白棋: {gameResult.whiteScore.toFixed(1)} 目</div>
-            <div className="mt-1 font-medium">
-              {gameResult.margin > 0 ? `${gameResult.winner === 1 ? '黑' : '白'}胜 ${gameResult.margin.toFixed(1)} 目` : 
-               gameResult.margin < 0 ? `${gameResult.winner === 1 ? '黑' : '白'}胜 ${Math.abs(gameResult.margin).toFixed(1)} 目` : '和棋'}
-            </div>
+            <div>白棋: {gameResult.whiteScore.toFixed(1)} 目 (含贴目6.5)</div>
           </div>
           <Button
             variant="outline"
@@ -320,6 +306,9 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
       {/* PASS 和投降按钮 */}
       {!isProblemMode && !gameResult && (
         <div className="mb-4">
+          <div className="text-xs text-[var(--color-text-muted)] mb-2">
+            双方连续停手即终局数子
+          </div>
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -329,7 +318,7 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
               className="flex-1 gap-1 text-blue-600 border-blue-200 hover:bg-blue-50"
             >
               <SkipForward className="w-4 h-4" />
-              停一手
+              停一手(PASS)
             </Button>
             <Button
               variant={showResignConfirm ? 'destructive' : 'outline'}
@@ -344,6 +333,13 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
               {showResignConfirm ? '确认投降' : '投降'}
             </Button>
           </div>
+          {/* 上一手是对方 PASS 时提示 */}
+          {gameState.history.length > 0 && 
+           gameState.history[gameState.history.length - 1].position.x === -1 && (
+            <p className="mt-2 text-xs text-amber-600 text-center">
+              对方刚停手，你再停一手即终局数子
+            </p>
+          )}
           {showResignConfirm && (
             <p className="mt-2 text-xs text-red-500 text-center">
               点击确认投降，再次点击取消

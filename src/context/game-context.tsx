@@ -197,6 +197,25 @@ function gameReducer(state: GameContextState, action: GameAction): GameContextSt
       if (state.gameState.currentPlayer !== state.aiPlayer) return state;
       if (state.gameState.isOver) return state;
 
+      // 先判断 AI 是否应该 PASS
+      if (shouldAIPass(state.gameState, state.aiDifficulty)) {
+        const newGameState = passMove(state.gameState);
+        if (checkTwoPasses(newGameState.history)) {
+          const result = calculateGameResult(newGameState);
+          return {
+            ...state,
+            gameState: { ...newGameState, isOver: true },
+            gameResult: result,
+            isAIThinking: false,
+          };
+        }
+        return {
+          ...state,
+          gameState: newGameState,
+          isAIThinking: false,
+        };
+      }
+
       // 使用增强版 AI
       const aiMove = getAIMove(state.gameState, state.aiDifficulty);
       if (!aiMove) {
@@ -220,17 +239,6 @@ function gameReducer(state: GameContextState, action: GameAction): GameContextSt
 
       const newGameState = playMove(state.gameState, aiMove, false);
       if (!newGameState) return state;
-
-      // 检查连续 PASS
-      if (checkTwoPasses(newGameState.history)) {
-        const result = calculateGameResult(newGameState);
-        return {
-          ...state,
-          gameState: { ...newGameState, isOver: true },
-          gameResult: result,
-          isAIThinking: false,
-        };
-      }
 
       return {
         ...state,

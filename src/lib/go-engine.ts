@@ -886,19 +886,31 @@ export function shouldAIResign(state: GameState): boolean {
 }
 
 // AI 决定是否 PASS
-export function shouldAIPass(state: GameState): boolean {
+export function shouldAIPass(state: GameState, difficulty: 'easy' | 'medium' | 'hard' = 'medium'): boolean {
   const totalStones = getStoneCount(state.board).black + getStoneCount(state.board).white;
-  
-  // 棋局早期不 PASS
-  if (totalStones < 15) return false;
-  
-  // 检查是否有好着点
+  const boardArea = state.boardSize * state.boardSize;
+
+  // 棋局早期不 PASS（至少覆盖棋盘 20%）
+  if (totalStones < boardArea * 0.2) return false;
+
+  // 如果上一手对方 PASS，且我方没有明显好着点，也应该 PASS 以终局
+  const lastMovePass = state.history.length > 0 && state.history[state.history.length - 1].position.x === -1;
+
+  // 检查有着点质量
+  const analysis = getAIAnalysis(state, difficulty);
+
+  // 没有着法可下
+  if (!analysis.bestMove) return true;
+
+  // 着法评分很低（负分意味着下下去反而亏损）
+  if (analysis.score < -5) return true;
+
+  // 对方刚 PASS 且我方着法一般，同意终局
+  if (lastMovePass && analysis.score < 10) return true;
+
+  // 棋盘已很满，着点少且质量差
   const legalMoves = getLegalMoves(state.board, state.currentPlayer, state.koPoint);
-  
-  // 合法着点少且局势已定，考虑 PASS
-  if (legalMoves.length < 5 && totalStones > 50) {
-    return true;
-  }
-  
+  if (legalMoves.length < 5 && analysis.score < 5 && totalStones > boardArea * 0.5) return true;
+
   return false;
 }
