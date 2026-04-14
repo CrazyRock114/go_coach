@@ -69,7 +69,11 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
     : false;
 
   // 计算当前分数：对局中用实时形势，终局用中国规则终局得分
-  const score = !isGameOver ? getLiveScore(gameState.board) : countScore(gameState.board);
+  // 仅双方均有棋子时显示实时形势（否则地目计算无意义）
+  const blackCount = gameState.board.flat().filter((c: number) => c === 1).length;
+  const whiteCount = gameState.board.flat().filter((c: number) => c === 2).length;
+  const canShowLiveScore = !isGameOver && blackCount >= 3 && whiteCount >= 3;
+  const score = isGameOver ? countScore(gameState.board) : canShowLiveScore ? getLiveScore(gameState.board) : null;
 
   // 胜负结果文本
   const getResultText = () => {
@@ -181,6 +185,15 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
         </div>
       )}
 
+      {/* 开局提示：棋子不足时不显示形势 */}
+      {!isGameOver && !score && !gameResult && (
+        <div className="mb-4 p-3 bg-white/30 rounded-lg">
+          <div className="text-xs text-[var(--color-text-muted)] text-center">
+            双方各下 3 手后显示形势判断
+          </div>
+        </div>
+      )}
+
       {/* 题目反馈 */}
       {isProblemMode && showExplanation && (
         <div className={`mb-4 p-3 rounded-lg ${isCorrect ? 'bg-green-50' : 'bg-red-50'}`}>
@@ -235,7 +248,6 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
               id="ai-mode"
               checked={!!aiPlayer}
               onCheckedChange={handleAIModeToggle}
-              disabled={gameState.history.length > 0}
             />
             <Label htmlFor="ai-mode" className="cursor-pointer font-medium">
               AI 对弈
@@ -265,16 +277,9 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
           )}
 
           {/* AI 未开启时的提示 */}
-          {!aiPlayer && gameState.history.length === 0 && (
+          {!aiPlayer && (
             <div className="pl-8 text-xs text-[var(--color-text-muted)]">
               开启后，执白方由 AI 扮演
-            </div>
-          )}
-
-          {/* AI 关闭后提示 */}
-          {!aiPlayer && gameState.history.length > 0 && (
-            <div className="pl-8 text-xs text-[var(--color-text-muted)]">
-              对局已开始，请重置棋盘后再开启 AI
             </div>
           )}
         </div>
