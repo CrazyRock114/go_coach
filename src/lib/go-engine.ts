@@ -750,7 +750,7 @@ export function checkProblemAnswer(
 // 对局结果
 export interface GameResult {
   winner: 1 | 2 | 0; // 0 表示和棋或无结果
-  reason: 'resign' | 'two_passes' | 'territory';
+  reason: 'resign' | 'two_passes' | 'territory' | 'auto_score';
   blackScore: number;
   whiteScore: number;
   margin: number;
@@ -883,6 +883,35 @@ export function shouldAIResign(state: GameState): boolean {
   
   // 落后超过 30 目才考虑投降
   return diff < -30;
+}
+
+// 自动终局检查：当一方领先足够多时自动结束
+export function checkAutoEnd(state: GameState): GameResult | null {
+  const { black, white } = getStoneCount(state.board);
+  const totalStones = black + white;
+  const boardArea = state.boardSize * state.boardSize;
+
+  // 棋盘至少覆盖 35% 才检查（避免开局误判）
+  if (totalStones < boardArea * 0.35) return null;
+
+  // 双方至少各有 8 颗子
+  if (black < 8 || white < 8) return null;
+
+  const score = countScore(state.board);
+  const gap = Math.abs(score.black - score.white);
+
+  // 领先超过棋盘面积的 35%（9路=28目，13路=59目，19路=126目）即自动终局
+  const threshold = boardArea * 0.35;
+  if (gap < threshold) return null;
+
+  const winner: 1 | 2 = score.black > score.white ? 1 : 2;
+  return {
+    winner,
+    reason: 'auto_score',
+    blackScore: score.black,
+    whiteScore: score.white,
+    margin: gap,
+  };
 }
 
 // AI 决定是否 PASS

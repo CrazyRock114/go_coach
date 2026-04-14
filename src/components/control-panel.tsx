@@ -80,8 +80,13 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
     if (!gameResult) return '';
     
     const winnerText = gameResult.winner === 1 ? '黑棋' : '白棋';
-    const reason = gameResult.reason === 'resign' ? '中盘胜(对方投降)' : 
-                   gameResult.reason === 'two_passes' ? '数子胜(双方停手)' : '数子胜';
+    const reasonMap: Record<string, string> = {
+      resign: '中盘胜(对方投降)',
+      two_passes: '数子胜(双方停手)',
+      auto_score: '胜定(分差过大)',
+      territory: '数子胜',
+    };
+    const reason = reasonMap[gameResult.reason] || '胜';
     
     if (gameResult.winner === 0) return '和棋';
     

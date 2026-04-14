@@ -22,6 +22,7 @@ import {
   calculateGameResult,
   checkTwoPasses,
   shouldAIPass,
+  checkAutoEnd,
   type GameResult,
 } from '@/lib/go-engine';
 
@@ -93,6 +94,16 @@ function gameReducer(state: GameContextState, action: GameAction): GameContextSt
         return {
           ...newState,
           showExplanation: true,
+        };
+      }
+
+      // 落子后检查自动终局（分差过大）
+      const autoEnd = checkAutoEnd(newGameState);
+      if (autoEnd) {
+        return {
+          ...newState,
+          gameState: { ...newGameState, isOver: true },
+          gameResult: autoEnd,
         };
       }
 
@@ -239,6 +250,17 @@ function gameReducer(state: GameContextState, action: GameAction): GameContextSt
 
       const newGameState = playMove(state.gameState, aiMove, false);
       if (!newGameState) return state;
+
+      // AI 落子后检查自动终局
+      const autoEnd = checkAutoEnd(newGameState);
+      if (autoEnd) {
+        return {
+          ...state,
+          gameState: { ...newGameState, isOver: true },
+          gameResult: autoEnd,
+          isAIThinking: false,
+        };
+      }
 
       return {
         ...state,
