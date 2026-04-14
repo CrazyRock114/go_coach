@@ -632,40 +632,7 @@ export function getStarPoints(size: 9 | 13 | 19): Position[] {
 
 // 数子法计算胜负（简化版）
 /**
- * 实时形势得分（对局中使用）
- * 仅统计无争议地：空区只接触黑棋 → 黑地；只接触白棋 → 白地
- * 排除双方均接触的空区（争夺中）和子数/贴目（终局才计入）
- */
-export function getLiveScore(board: Board): { black: number; white: number } {
-  const size = board.length;
-  const visited = new Set<string>();
-  let blackTerritory = 0;
-  let whiteTerritory = 0;
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const key = `${x},${y}`;
-      if (visited.has(key)) continue;
-
-      if (board[y][x] === 1) {
-        visited.add(key);
-      } else if (board[y][x] === 2) {
-        visited.add(key);
-      } else {
-        const { territory, owner } = calculateTerritory(board, { x, y }, visited);
-        if (owner === 1) blackTerritory += territory;
-        else if (owner === 2) whiteTerritory += territory;
-        // owner === 0（双方均接触/中立区域）→ 不计入
-      }
-    }
-  }
-
-  return { black: blackTerritory, white: whiteTerritory };
-}
-
-/**
- * 中国规则终局得分（终局时使用）
- * 子 + 地 - 贴目
+ * 中国规则终局得分（子 + 地 - 贴目）
  */
 export function countScore(board: Board): { black: number; white: number } {
   const size = board.length;

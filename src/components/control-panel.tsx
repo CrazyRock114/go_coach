@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useGame } from '@/context/game-context';
 import { Position } from '@/lib/types';
-import { positionToCoordinate, countScore, getLiveScore } from '@/lib/go-engine';
+import { positionToCoordinate, countScore } from '@/lib/go-engine';
 import { 
   RotateCcw, 
   ChevronLeft, 
@@ -68,12 +68,11 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
     ? problemAnswer.x === currentProblem.correctMove.x && problemAnswer.y === currentProblem.correctMove.y
     : false;
 
-  // 计算当前分数：对局中用实时形势，终局用中国规则终局得分
-  // 仅双方均有棋子时显示实时形势（否则地目计算无意义）
+  // 计算当前分数：双方各有 2+ 子时才显示实时形势（避免开局虚高）
   const blackCount = gameState.board.flat().filter((c: number) => c === 1).length;
   const whiteCount = gameState.board.flat().filter((c: number) => c === 2).length;
-  const canShowLiveScore = !isGameOver && blackCount >= 3 && whiteCount >= 3;
-  const score = isGameOver ? countScore(gameState.board) : canShowLiveScore ? getLiveScore(gameState.board) : null;
+  const canShowScore = blackCount >= 2 && whiteCount >= 2;
+  const score = canShowScore ? countScore(gameState.board) : null;
 
   // 胜负结果文本
   const getResultText = () => {
@@ -167,16 +166,16 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
       )}
 
       {/* 实时比分 */}
-      {!isGameOver && score && (
+      {score && !isGameOver && (
         <div className="mb-4 p-3 bg-white/50 rounded-lg">
           <div className="text-sm text-[var(--color-text-secondary)] mb-1">当前形势</div>
-          <div className="text-xs text-[var(--color-text-muted)] mb-2">实时地目，仅供参考</div>
+          <div className="text-xs text-[var(--color-text-muted)] mb-2">中国规则（子+地），白贴6.5目</div>
           <div className="flex justify-between text-sm">
             <span className={score.black >= score.white ? 'text-green-600 font-medium' : 'text-[var(--color-text-secondary)]'}>
-              黑: {score.black}目
+              黑: {score.black.toFixed(1)}
             </span>
             <span className={score.white >= score.black ? 'text-green-600 font-medium' : 'text-[var(--color-text-secondary)]'}>
-              白: {score.white}目
+              白: {score.white.toFixed(1)}
             </span>
           </div>
           <div className="text-xs text-center mt-1 text-[var(--color-text-muted)]">
