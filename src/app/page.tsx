@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -10,7 +10,13 @@ import { useGame } from '@/context/game-context';
 import { BookOpen, Brain, Gamepad2, ArrowRight, Sparkles } from 'lucide-react';
 
 export default function HomePage() {
-  const { state, playMove } = useGame();
+  const { state, playMove, dispatch } = useGame();
+
+  // 首页默认开启 AI 对弈
+  useEffect(() => {
+    dispatch({ type: 'SET_AI_PLAYER', player: 2 });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="min-h-screen">
@@ -123,7 +129,7 @@ export default function HomePage() {
             亲身体验
           </h2>
           <p className="text-[var(--color-text-secondary)] max-w-2xl mx-auto">
-            点击棋盘上的交叉点即可落子。开启 AI 对弈开关，让 AI 陪你下棋。
+            黑棋先行，AI 执白自动应棋。控制面板中可调节 AI 难度。
           </p>
         </div>
 

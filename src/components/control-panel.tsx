@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useGame } from '@/context/game-context';
 import { Position } from '@/lib/types';
-import { positionToCoordinate, countScore } from '@/lib/go-engine';
+import { positionToCoordinate, countScore, getLiveScore } from '@/lib/go-engine';
 import { 
   RotateCcw, 
   ChevronLeft, 
@@ -68,8 +68,8 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
     ? problemAnswer.x === currentProblem.correctMove.x && problemAnswer.y === currentProblem.correctMove.y
     : false;
 
-  // 计算当前分数
-  const score = !isGameOver ? countScore(gameState.board) : null;
+  // 计算当前分数：对局中用实时形势，终局用中国规则终局得分
+  const score = !isGameOver ? getLiveScore(gameState.board) : countScore(gameState.board);
 
   // 胜负结果文本
   const getResultText = () => {
@@ -165,13 +165,14 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
       {/* 实时比分 */}
       {!isGameOver && score && (
         <div className="mb-4 p-3 bg-white/50 rounded-lg">
-          <div className="text-sm text-[var(--color-text-secondary)] mb-2">当前形势</div>
+          <div className="text-sm text-[var(--color-text-secondary)] mb-1">当前形势</div>
+          <div className="text-xs text-[var(--color-text-muted)] mb-2">实时地目，仅供参考</div>
           <div className="flex justify-between text-sm">
             <span className={score.black >= score.white ? 'text-green-600 font-medium' : 'text-[var(--color-text-secondary)]'}>
-              黑: {score.black.toFixed(1)}目
+              黑: {score.black}目
             </span>
             <span className={score.white >= score.black ? 'text-green-600 font-medium' : 'text-[var(--color-text-secondary)]'}>
-              白: {score.white.toFixed(1)}目
+              白: {score.white}目
             </span>
           </div>
           <div className="text-xs text-center mt-1 text-[var(--color-text-muted)]">
@@ -228,7 +229,7 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
 
       {/* AI 对弈开关和难度 */}
       {!isProblemMode && !gameResult && (
-        <div className="mb-4">
+        <div className="mb-4 p-3 bg-amber-50/60 rounded-lg border border-amber-200">
           <div className="flex items-center gap-3 mb-3">
             <Switch
               id="ai-mode"
@@ -236,8 +237,8 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
               onCheckedChange={handleAIModeToggle}
               disabled={gameState.history.length > 0}
             />
-            <Label htmlFor="ai-mode" className="cursor-pointer">
-              AI 对弈 (执白)
+            <Label htmlFor="ai-mode" className="cursor-pointer font-medium">
+              AI 对弈
             </Label>
           </div>
           
@@ -260,6 +261,20 @@ export default function ControlPanel({ className = '' }: ControlPanelProps) {
                   </Button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* AI 未开启时的提示 */}
+          {!aiPlayer && gameState.history.length === 0 && (
+            <div className="pl-8 text-xs text-[var(--color-text-muted)]">
+              开启后，执白方由 AI 扮演
+            </div>
+          )}
+
+          {/* AI 关闭后提示 */}
+          {!aiPlayer && gameState.history.length > 0 && (
+            <div className="pl-8 text-xs text-[var(--color-text-muted)]">
+              对局已开始，请重置棋盘后再开启 AI
             </div>
           )}
         </div>
