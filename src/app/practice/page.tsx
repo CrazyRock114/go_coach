@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import GoBoard from '@/components/go-board';
 import { ProblemCard } from '@/components/lesson-card';
 import { useGame } from '@/context/game-context';
@@ -103,6 +103,7 @@ export default function PracticePage() {
       {/* 修改昵称弹窗 */}
       <Dialog open={isEditingNickname} onOpenChange={(open) => { if (!open) setIsEditingNickname(false); }}>
         <DialogContent className="sm:max-w-md">
+          <DialogTitle className="sr-only">修改昵称</DialogTitle>
           <div className="text-center mb-6">
             <div className="w-16 h-16 rounded-full bg-[var(--color-wood-light)]/30 flex items-center justify-center mx-auto mb-4">
               <Pencil className="w-8 h-8 text-[var(--color-accent)]" />

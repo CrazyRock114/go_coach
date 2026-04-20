@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/auth-context';
 import { Eye, EyeOff, UserPlus, LogIn } from 'lucide-react';
@@ -60,14 +60,14 @@ export default function AuthDialog() {
         onEscapeKeyDown={() => {}}
       >
         {/* 标题 */}
-        <div className="text-center mb-6">
-          <h2 className="text-2xl font-serif font-bold text-[var(--color-text-primary)] mb-2">
+        <DialogTitle className="text-center mb-6">
+          <span className="text-2xl font-serif font-bold text-[var(--color-text-primary)] block mb-2">
             奕境
-          </h2>
-          <p className="text-sm text-[var(--color-text-muted)]">
+          </span>
+          <span className="text-sm text-[var(--color-text-muted)]">
             {mode === 'login' ? '登录你的账户，继续围棋之旅' : '创建账户，开始围棋之旅'}
-          </p>
-        </div>
+          </span>
+        </DialogTitle>
 
         {/* 切换标签 */}
         <div className="flex border-b border-[var(--color-wood-medium)]/20 mb-6">
