@@ -242,19 +242,38 @@ export default function PracticePage() {
         {/* 统计信息 */}
         <div className="max-w-3xl mx-auto mb-8">
           <Card className="border-[var(--color-wood-medium)]/20">
-            <CardContent className="p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-[var(--color-accent)]" />
-                <span className="text-[var(--color-text-secondary)]">
-                  已完成 {solvedProblems.size} / {PROBLEMS_DATA.length} 题
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Trophy className="w-5 h-5 text-[var(--color-accent)]" />
+                  <span className="text-[var(--color-text-secondary)]">
+                    已完成 {solvedProblems.size} / {PROBLEMS_DATA.length} 题
+                  </span>
+                </div>
+                <span className="text-sm text-[var(--color-text-muted)]">
+                  {PROBLEMS_DATA.length > 0
+                    ? Math.round((solvedProblems.size / PROBLEMS_DATA.length) * 100)
+                    : 0}%
                 </span>
               </div>
-              <div className="flex gap-1">
+              {/* 进度条 */}
+              <div className="w-full h-2 bg-[var(--color-wood-medium)]/30 rounded-full overflow-hidden mb-3">
+                <div
+                  className="h-full bg-green-500 rounded-full transition-all duration-300"
+                  style={{
+                    width: `${PROBLEMS_DATA.length > 0
+                      ? (solvedProblems.size / PROBLEMS_DATA.length) * 100
+                      : 0}%`
+                  }}
+                />
+              </div>
+              {/* 题目圆点 - 自动换行 */}
+              <div className="flex flex-wrap gap-[3px]">
                 {PROBLEMS_DATA.map((problem) => (
                   <span
                     key={problem.id}
                     className={`
-                      w-2 h-2 rounded-full
+                      w-1.5 h-1.5 rounded-full
                       ${solvedProblems.has(problem.id)
                         ? 'bg-green-500'
                         : 'bg-[var(--color-wood-medium)]'
