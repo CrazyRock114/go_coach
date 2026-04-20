@@ -50,23 +50,23 @@ function saveAccounts(accounts: AccountsData): void {
   window.localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
 }
 
-/** 获取当前登录用户名 */
+/** 获取当前登录用户名（sessionStorage，关闭浏览器即失效） */
 export function getCurrentUsername(): string | null {
   try {
-    return window.localStorage.getItem(CURRENT_USER_KEY);
+    return window.sessionStorage.getItem(CURRENT_USER_KEY);
   } catch {
     return null;
   }
 }
 
-/** 设置当前登录用户 */
+/** 设置当前登录用户（sessionStorage，关闭浏览器即失效） */
 export function setCurrentUsername(username: string): void {
-  window.localStorage.setItem(CURRENT_USER_KEY, username);
+  window.sessionStorage.setItem(CURRENT_USER_KEY, username);
 }
 
 /** 清除当前登录 */
 export function clearCurrentUser(): void {
-  window.localStorage.removeItem(CURRENT_USER_KEY);
+  window.sessionStorage.removeItem(CURRENT_USER_KEY);
 }
 
 /** 注册新账户 */
