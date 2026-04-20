@@ -8,37 +8,52 @@ import GoBoard from '@/components/go-board';
 import { ProblemCard } from '@/components/lesson-card';
 import { useGame } from '@/context/game-context';
 import { PROBLEMS_DATA, Problem } from '@/lib/types';
-import { RotateCcw, Lightbulb, ChevronRight, ChevronLeft, Check, X, Trophy, User, Pencil, LogOut } from 'lucide-react';
-import { useLocalStorage } from '@/hooks/use-local-storage';
+import { RotateCcw, Lightbulb, ChevronRight, ChevronLeft, Check, X, Trophy, User, LogOut, Eye, EyeOff, KeyRound, UserPlus, Pencil } from 'lucide-react';
+import {
+  register,
+  login,
+  logout,
+  getCurrentAccount,
+  updateSolvedIds,
+  updateNickname,
+  UserAccount,
+} from '@/lib/auth';
+
+type AuthMode = 'login' | 'register';
 
 export default function PracticePage() {
   const { state, dispatch, showHint, reset } = useGame();
   const { gameState, currentProblem, showExplanation, problemAnswer, highlightPositions } = state;
 
-  // 持久化：昵称 + 已完成题目
-  const [nickname, setNickname, nicknameLoaded] = useLocalStorage<string>('yijing-nickname', '');
-  const [solvedIds, setSolvedIds, solvedLoaded] = useLocalStorage<string[]>('yijing-solved', []);
+  // 当前登录账户
+  const [account, setAccount] = useState<UserAccount | null>(null);
+  const [accountLoaded, setAccountLoaded] = useState(false);
 
+  // 登录/注册表单
+  const [authMode, setAuthMode] = useState<AuthMode>('login');
+  const [usernameInput, setUsernameInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
   const [nicknameInput, setNicknameInput] = useState('');
-  const [isEditingNickname, setIsEditingNickname] = useState(false);
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  // 已完成题目
   const [solvedProblems, setSolvedProblems] = useState<Set<string>>(new Set());
 
-  // 从 localStorage 恢复已完成的题目
-  useEffect(() => {
-    if (solvedLoaded) {
-      setSolvedProblems(new Set(solvedIds));
-    }
-  }, [solvedLoaded, solvedIds]);
+  // 修改昵称
+  const [isEditingNickname, setIsEditingNickname] = useState(false);
+  const [editNicknameInput, setEditNicknameInput] = useState('');
 
-  // 同步 nicknameInput
+  // 加载当前账户
   useEffect(() => {
-    if (nicknameLoaded) {
-      setNicknameInput(nickname);
-      if (!nickname) {
-        setIsEditingNickname(true);
-      }
+    const acc = getCurrentAccount();
+    if (acc) {
+      setAccount(acc);
+      setSolvedProblems(new Set(acc.solvedIds));
     }
-  }, [nicknameLoaded, nickname]);
+    setAccountLoaded(true);
+  }, []);
 
   // 标记完成题目
   const markSolved = useCallback((problemId: string) => {
@@ -46,29 +61,79 @@ export default function PracticePage() {
       if (prev.has(problemId)) return prev;
       const next = new Set(prev);
       next.add(problemId);
-      setSolvedIds(Array.from(next));
+      const ids = Array.from(next);
+      updateSolvedIds(ids);
+      // 同步本地 account 状态
+      setAccount((a) => (a ? { ...a, solvedIds: ids } : a));
       return next;
     });
-  }, [setSolvedIds]);
+  }, []);
 
-  // 昵称确认
-  const handleNicknameConfirm = () => {
-    const trimmed = nicknameInput.trim();
-    if (trimmed) {
-      setNickname(trimmed);
+  // 答对时自动记录
+  const isCorrect = currentProblem && problemAnswer
+    ? problemAnswer.x === currentProblem.correctMove.x && problemAnswer.y === currentProblem.correctMove.y
+    : false;
+
+  useEffect(() => {
+    if (showExplanation && isCorrect && currentProblem) {
+      markSolved(currentProblem.id);
+    }
+  }, [showExplanation, isCorrect, currentProblem, markSolved]);
+
+  // 注册
+  const handleRegister = () => {
+    setAuthError('');
+    if (passwordInput !== confirmPasswordInput) {
+      setAuthError('两次输入的密码不一致');
+      return;
+    }
+    const result = register(usernameInput, passwordInput, nicknameInput);
+    if (result.success) {
+      const acc = getCurrentAccount();
+      setAccount(acc);
+      if (acc) setSolvedProblems(new Set(acc.solvedIds));
+    } else {
+      setAuthError(result.error || '注册失败');
+    }
+  };
+
+  // 登录
+  const handleLogin = () => {
+    setAuthError('');
+    const result = login(usernameInput, passwordInput);
+    if (result.success) {
+      const acc = getCurrentAccount();
+      setAccount(acc);
+      if (acc) setSolvedProblems(new Set(acc.solvedIds));
+    } else {
+      setAuthError(result.error || '登录失败');
+    }
+  };
+
+  // 登出
+  const handleLogout = () => {
+    logout();
+    setAccount(null);
+    setSolvedProblems(new Set());
+    setUsernameInput('');
+    setPasswordInput('');
+    setNicknameInput('');
+    setConfirmPasswordInput('');
+    setAuthError('');
+    reset();
+  };
+
+  // 修改昵称
+  const handleNicknameSave = () => {
+    const trimmed = editNicknameInput.trim();
+    if (trimmed && account) {
+      updateNickname(trimmed);
+      setAccount({ ...account, nickname: trimmed });
       setIsEditingNickname(false);
     }
   };
 
-  // 退出（清除昵称和进度）
-  const handleLogout = () => {
-    setNickname('');
-    setNicknameInput('');
-    setSolvedIds([]);
-    setSolvedProblems(new Set());
-    setIsEditingNickname(true);
-  };
-
+  // 题目操作
   const handleSelectProblem = (problem: Problem) => {
     dispatch({ type: 'LOAD_PROBLEM', problem });
   };
@@ -89,24 +154,12 @@ export default function PracticePage() {
     }
   };
 
-  const isCorrect = currentProblem && problemAnswer
-    ? problemAnswer.x === currentProblem.correctMove.x && problemAnswer.y === currentProblem.correctMove.y
-    : false;
-
-  // 答对时自动记录
-  useEffect(() => {
-    if (showExplanation && isCorrect && currentProblem) {
-      markSolved(currentProblem.id);
-    }
-  }, [showExplanation, isCorrect, currentProblem, markSolved]);
-
-  // 标记正确答案（答题后）
   const displayHighlight = showExplanation && !isCorrect && currentProblem
     ? [currentProblem.correctMove]
     : highlightPositions;
 
   // 加载中
-  if (!nicknameLoaded || !solvedLoaded) {
+  if (!accountLoaded) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-[var(--color-text-muted)]">加载中...</div>
@@ -114,41 +167,144 @@ export default function PracticePage() {
     );
   }
 
-  // 昵称输入界面（首次使用）
-  if (!nickname || isEditingNickname) {
+  // 未登录 → 登录/注册界面
+  if (!account) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="max-w-md w-full mx-4">
           <Card className="border-[var(--color-wood-medium)]/20">
-            <CardContent className="p-8 text-center">
-              <div className="mb-6">
+            <CardContent className="p-8">
+              {/* 标题 */}
+              <div className="text-center mb-6">
                 <div className="w-16 h-16 rounded-full bg-[var(--color-wood-light)]/30 flex items-center justify-center mx-auto mb-4">
-                  <User className="w-8 h-8 text-[var(--color-accent)]" />
+                  <KeyRound className="w-8 h-8 text-[var(--color-accent)]" />
                 </div>
                 <h2 className="text-2xl font-serif font-medium text-[var(--color-text-primary)] mb-2">
                   欢迎来到奕境
                 </h2>
                 <p className="text-[var(--color-text-secondary)] text-sm">
-                  输入你的昵称，开始围棋练习之旅
+                  {authMode === 'login' ? '登录你的账户，继续围棋练习' : '创建新账户，开始围棋之旅'}
                 </p>
               </div>
-              <div className="space-y-4">
-                <input
-                  type="text"
-                  value={nicknameInput}
-                  onChange={(e) => setNicknameInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleNicknameConfirm()}
-                  placeholder="请输入昵称"
-                  maxLength={12}
-                  className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50 text-center text-lg"
-                  autoFocus
-                />
-                <Button
-                  onClick={handleNicknameConfirm}
-                  disabled={!nicknameInput.trim()}
-                  className="w-full bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90 text-white py-3"
+
+              {/* 切换登录/注册 */}
+              <div className="flex mb-6 rounded-lg overflow-hidden border border-[var(--color-wood-medium)]/30">
+                <button
+                  onClick={() => { setAuthMode('login'); setAuthError(''); }}
+                  className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
+                    authMode === 'login'
+                      ? 'bg-[var(--color-accent)] text-white'
+                      : 'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-wood-light)]/20'
+                  }`}
                 >
-                  开始练习
+                  登录
+                </button>
+                <button
+                  onClick={() => { setAuthMode('register'); setAuthError(''); }}
+                  className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
+                    authMode === 'register'
+                      ? 'bg-[var(--color-accent)] text-white'
+                      : 'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-wood-light)]/20'
+                  }`}
+                >
+                  注册
+                </button>
+              </div>
+
+              {/* 表单 */}
+              <div className="space-y-4">
+                {/* 账户名 */}
+                <div>
+                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">账户名</label>
+                  <input
+                    type="text"
+                    value={usernameInput}
+                    onChange={(e) => setUsernameInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && (authMode === 'login' ? handleLogin() : handleRegister())}
+                    placeholder="请输入账户名"
+                    maxLength={20}
+                    className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
+                    autoFocus
+                  />
+                </div>
+
+                {/* 昵称（仅注册） */}
+                {authMode === 'register' && (
+                  <div>
+                    <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">昵称</label>
+                    <input
+                      type="text"
+                      value={nicknameInput}
+                      onChange={(e) => setNicknameInput(e.target.value)}
+                      placeholder="请输入昵称"
+                      maxLength={12}
+                      className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
+                    />
+                  </div>
+                )}
+
+                {/* 密码 */}
+                <div>
+                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">密码</label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && (authMode === 'login' ? handleLogin() : handleRegister())}
+                      placeholder={authMode === 'register' ? '请输入密码（至少4位）' : '请输入密码'}
+                      maxLength={30}
+                      className="w-full px-4 py-3 pr-12 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* 确认密码（仅注册） */}
+                {authMode === 'register' && (
+                  <div>
+                    <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">确认密码</label>
+                    <input
+                      type="password"
+                      value={confirmPasswordInput}
+                      onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleRegister()}
+                      placeholder="再次输入密码"
+                      maxLength={30}
+                      className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
+                    />
+                  </div>
+                )}
+
+                {/* 错误提示 */}
+                {authError && (
+                  <div className="text-red-500 text-sm text-center bg-red-50 py-2 px-3 rounded-lg">
+                    {authError}
+                  </div>
+                )}
+
+                {/* 提交按钮 */}
+                <Button
+                  onClick={authMode === 'login' ? handleLogin : handleRegister}
+                  className="w-full gap-2 bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90 text-white py-3"
+                >
+                  {authMode === 'login' ? (
+                    <>
+                      <User className="w-4 h-4" />
+                      登录
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="w-4 h-4" />
+                      注册
+                    </>
+                  )}
                 </Button>
               </div>
             </CardContent>
@@ -158,7 +314,57 @@ export default function PracticePage() {
     );
   }
 
-  // 如果有选中的题目，显示题目详情
+  // 修改昵称弹窗
+  if (isEditingNickname) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="max-w-md w-full mx-4">
+          <Card className="border-[var(--color-wood-medium)]/20">
+            <CardContent className="p-8 text-center">
+              <div className="mb-6">
+                <div className="w-16 h-16 rounded-full bg-[var(--color-wood-light)]/30 flex items-center justify-center mx-auto mb-4">
+                  <Pencil className="w-8 h-8 text-[var(--color-accent)]" />
+                </div>
+                <h2 className="text-xl font-serif font-medium text-[var(--color-text-primary)] mb-2">
+                  修改昵称
+                </h2>
+              </div>
+              <div className="space-y-4">
+                <input
+                  type="text"
+                  value={editNicknameInput}
+                  onChange={(e) => setEditNicknameInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleNicknameSave()}
+                  placeholder="请输入新昵称"
+                  maxLength={12}
+                  className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50 text-center text-lg"
+                  autoFocus
+                />
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => setIsEditingNickname(false)}
+                    className="flex-1"
+                  >
+                    取消
+                  </Button>
+                  <Button
+                    onClick={handleNicknameSave}
+                    disabled={!editNicknameInput.trim()}
+                    className="flex-1 bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90 text-white"
+                  >
+                    保存
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // 已登录 → 题目详情
   if (currentProblem) {
     const currentIndex = PROBLEMS_DATA.findIndex((p) => p.id === currentProblem.id);
 
@@ -347,7 +553,7 @@ export default function PracticePage() {
     );
   }
 
-  // 题目列表
+  // 已登录 → 题目列表
   const solvedCount = solvedProblems.size;
   const totalCount = PROBLEMS_DATA.length;
   const progressPercent = totalCount > 0 ? Math.round((solvedCount / totalCount) * 100) : 0;
@@ -376,8 +582,8 @@ export default function PracticePage() {
                     <User className="w-5 h-5 text-[var(--color-accent)]" />
                   </div>
                   <div>
-                    <p className="font-medium text-[var(--color-text-primary)]">{nickname}</p>
-                    <p className="text-xs text-[var(--color-text-muted)]">棋手</p>
+                    <p className="font-medium text-[var(--color-text-primary)]">{account.nickname}</p>
+                    <p className="text-xs text-[var(--color-text-muted)]">@{account.username}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -385,7 +591,7 @@ export default function PracticePage() {
                     variant="ghost"
                     size="sm"
                     onClick={() => {
-                      setNicknameInput(nickname);
+                      setEditNicknameInput(account.nickname);
                       setIsEditingNickname(true);
                     }}
                     className="gap-1 text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
@@ -400,7 +606,7 @@ export default function PracticePage() {
                     className="gap-1 text-[var(--color-text-muted)] hover:text-red-500"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    退出
+                    退出登录
                   </Button>
                 </div>
               </div>
