@@ -48,9 +48,10 @@ interface ProblemCardProps {
   problem: Problem;
   onSelect: (problem: Problem) => void;
   isActive?: boolean;
+  isSolved?: boolean;
 }
 
-export function ProblemCard({ problem, onSelect, isActive = false }: ProblemCardProps) {
+export function ProblemCard({ problem, onSelect, isActive = false, isSolved = false }: ProblemCardProps) {
   const difficultyColors = {
     '入门': 'bg-green-100 text-green-700',
     '初级': 'bg-blue-100 text-blue-700',
@@ -76,6 +77,7 @@ export function ProblemCard({ problem, onSelect, isActive = false }: ProblemCard
           ? 'ring-2 ring-[var(--color-accent)] border-[var(--color-accent)]'
           : 'hover:shadow-md hover:-translate-y-0.5 border-[var(--color-wood-medium)]/20'
         }
+        ${isSolved ? 'bg-green-50/30' : ''}
       `}
       onClick={() => onSelect(problem)}
     >
@@ -92,6 +94,12 @@ export function ProblemCard({ problem, onSelect, isActive = false }: ProblemCard
               <Badge variant="outline" className="text-xs">
                 {problem.category}
               </Badge>
+              {isSolved && (
+                <span className="flex items-center gap-0.5 text-xs text-green-600">
+                  <CheckCircle className="w-3.5 h-3.5" />
+                  已完成
+                </span>
+              )}
             </div>
             <h4 className="font-medium text-[var(--color-text-primary)] mb-1">
               {problem.title}
@@ -102,7 +110,11 @@ export function ProblemCard({ problem, onSelect, isActive = false }: ProblemCard
           </div>
 
           <div className="flex-shrink-0 w-10 h-10 rounded-full bg-[var(--color-bg-secondary)] flex items-center justify-center">
-            <Icon className="w-5 h-5 text-[var(--color-text-muted)]" />
+            {isSolved ? (
+              <CheckCircle className="w-5 h-5 text-green-500" />
+            ) : (
+              <Icon className="w-5 h-5 text-[var(--color-text-muted)]" />
+            )}
           </div>
         </div>
       </CardContent>
