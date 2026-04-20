@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import GoBoard from '@/components/go-board';
 import { ProblemCard } from '@/components/lesson-card';
 import { useGame } from '@/context/game-context';
@@ -167,210 +168,204 @@ export default function PracticePage() {
     );
   }
 
-  // 未登录 → 登录/注册界面
-  if (!account) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="max-w-md w-full mx-4">
-          <Card className="border-[var(--color-wood-medium)]/20">
-            <CardContent className="p-8">
-              {/* 标题 */}
-              <div className="text-center mb-6">
-                <div className="w-16 h-16 rounded-full bg-[var(--color-wood-light)]/30 flex items-center justify-center mx-auto mb-4">
-                  <KeyRound className="w-8 h-8 text-[var(--color-accent)]" />
-                </div>
-                <h2 className="text-2xl font-serif font-medium text-[var(--color-text-primary)] mb-2">
-                  欢迎来到奕境
-                </h2>
-                <p className="text-[var(--color-text-secondary)] text-sm">
-                  {authMode === 'login' ? '登录你的账户，继续围棋练习' : '创建新账户，开始围棋之旅'}
-                </p>
-              </div>
+  // 计算统计
+  const solvedCount = solvedProblems.size;
+  const totalCount = PROBLEMS_DATA.length;
+  const progressPercent = totalCount > 0 ? Math.round((solvedCount / totalCount) * 100) : 0;
 
-              {/* 切换登录/注册 */}
-              <div className="flex mb-6 rounded-lg overflow-hidden border border-[var(--color-wood-medium)]/30">
-                <button
-                  onClick={() => { setAuthMode('login'); setAuthError(''); }}
-                  className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
-                    authMode === 'login'
-                      ? 'bg-[var(--color-accent)] text-white'
-                      : 'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-wood-light)]/20'
-                  }`}
-                >
-                  登录
-                </button>
-                <button
-                  onClick={() => { setAuthMode('register'); setAuthError(''); }}
-                  className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
-                    authMode === 'register'
-                      ? 'bg-[var(--color-accent)] text-white'
-                      : 'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-wood-light)]/20'
-                  }`}
-                >
-                  注册
-                </button>
-              </div>
-
-              {/* 表单 */}
-              <div className="space-y-4">
-                {/* 账户名 */}
-                <div>
-                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">账户名</label>
-                  <input
-                    type="text"
-                    value={usernameInput}
-                    onChange={(e) => setUsernameInput(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && (authMode === 'login' ? handleLogin() : handleRegister())}
-                    placeholder="请输入账户名"
-                    maxLength={20}
-                    className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
-                    autoFocus
-                  />
-                </div>
-
-                {/* 昵称（仅注册） */}
-                {authMode === 'register' && (
-                  <div>
-                    <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">昵称</label>
-                    <input
-                      type="text"
-                      value={nicknameInput}
-                      onChange={(e) => setNicknameInput(e.target.value)}
-                      placeholder="请输入昵称"
-                      maxLength={12}
-                      className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
-                    />
-                  </div>
-                )}
-
-                {/* 密码 */}
-                <div>
-                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">密码</label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={passwordInput}
-                      onChange={(e) => setPasswordInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && (authMode === 'login' ? handleLogin() : handleRegister())}
-                      placeholder={authMode === 'register' ? '请输入密码（至少4位）' : '请输入密码'}
-                      maxLength={30}
-                      className="w-full px-4 py-3 pr-12 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* 确认密码（仅注册） */}
-                {authMode === 'register' && (
-                  <div>
-                    <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">确认密码</label>
-                    <input
-                      type="password"
-                      value={confirmPasswordInput}
-                      onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleRegister()}
-                      placeholder="再次输入密码"
-                      maxLength={30}
-                      className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
-                    />
-                  </div>
-                )}
-
-                {/* 错误提示 */}
-                {authError && (
-                  <div className="text-red-500 text-sm text-center bg-red-50 py-2 px-3 rounded-lg">
-                    {authError}
-                  </div>
-                )}
-
-                {/* 提交按钮 */}
-                <Button
-                  onClick={authMode === 'login' ? handleLogin : handleRegister}
-                  className="w-full gap-2 bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90 text-white py-3"
-                >
-                  {authMode === 'login' ? (
-                    <>
-                      <User className="w-4 h-4" />
-                      登录
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="w-4 h-4" />
-                      注册
-                    </>
-                  )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+  // 登录/注册弹窗内容
+  const authDialogContent = (
+    <>
+      {/* 标题 */}
+      <div className="text-center mb-6">
+        <div className="w-16 h-16 rounded-full bg-[var(--color-wood-light)]/30 flex items-center justify-center mx-auto mb-4">
+          <KeyRound className="w-8 h-8 text-[var(--color-accent)]" />
         </div>
+        <h2 className="text-2xl font-serif font-medium text-[var(--color-text-primary)] mb-2">
+          欢迎来到奕境
+        </h2>
+        <p className="text-[var(--color-text-secondary)] text-sm">
+          {authMode === 'login' ? '登录你的账户，继续围棋练习' : '创建新账户，开始围棋之旅'}
+        </p>
       </div>
-    );
-  }
 
-  // 修改昵称弹窗
-  if (isEditingNickname) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="max-w-md w-full mx-4">
-          <Card className="border-[var(--color-wood-medium)]/20">
-            <CardContent className="p-8 text-center">
-              <div className="mb-6">
-                <div className="w-16 h-16 rounded-full bg-[var(--color-wood-light)]/30 flex items-center justify-center mx-auto mb-4">
-                  <Pencil className="w-8 h-8 text-[var(--color-accent)]" />
-                </div>
-                <h2 className="text-xl font-serif font-medium text-[var(--color-text-primary)] mb-2">
-                  修改昵称
-                </h2>
-              </div>
-              <div className="space-y-4">
-                <input
-                  type="text"
-                  value={editNicknameInput}
-                  onChange={(e) => setEditNicknameInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleNicknameSave()}
-                  placeholder="请输入新昵称"
-                  maxLength={12}
-                  className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50 text-center text-lg"
-                  autoFocus
-                />
-                <div className="flex gap-3">
-                  <Button
-                    variant="outline"
-                    onClick={() => setIsEditingNickname(false)}
-                    className="flex-1"
-                  >
-                    取消
-                  </Button>
-                  <Button
-                    onClick={handleNicknameSave}
-                    disabled={!editNicknameInput.trim()}
-                    className="flex-1 bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90 text-white"
-                  >
-                    保存
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+      {/* 切换登录/注册 */}
+      <div className="flex mb-6 rounded-lg overflow-hidden border border-[var(--color-wood-medium)]/30">
+        <button
+          onClick={() => { setAuthMode('login'); setAuthError(''); }}
+          className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
+            authMode === 'login'
+              ? 'bg-[var(--color-accent)] text-white'
+              : 'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-wood-light)]/20'
+          }`}
+        >
+          登录
+        </button>
+        <button
+          onClick={() => { setAuthMode('register'); setAuthError(''); }}
+          className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
+            authMode === 'register'
+              ? 'bg-[var(--color-accent)] text-white'
+              : 'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-wood-light)]/20'
+          }`}
+        >
+          注册
+        </button>
+      </div>
+
+      {/* 表单 */}
+      <div className="space-y-4">
+        {/* 账户名 */}
+        <div>
+          <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">账户名</label>
+          <input
+            type="text"
+            value={usernameInput}
+            onChange={(e) => setUsernameInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && (authMode === 'login' ? handleLogin() : handleRegister())}
+            placeholder="请输入账户名"
+            maxLength={20}
+            className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
+            autoFocus
+          />
         </div>
+
+        {/* 昵称（仅注册） */}
+        {authMode === 'register' && (
+          <div>
+            <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">昵称</label>
+            <input
+              type="text"
+              value={nicknameInput}
+              onChange={(e) => setNicknameInput(e.target.value)}
+              placeholder="请输入昵称"
+              maxLength={12}
+              className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
+            />
+          </div>
+        )}
+
+        {/* 密码 */}
+        <div>
+          <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">密码</label>
+          <div className="relative">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && (authMode === 'login' ? handleLogin() : handleRegister())}
+              placeholder={authMode === 'register' ? '请输入密码（至少4位）' : '请输入密码'}
+              maxLength={30}
+              className="w-full px-4 py-3 pr-12 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* 确认密码（仅注册） */}
+        {authMode === 'register' && (
+          <div>
+            <label className="block text-sm text-[var(--color-text-secondary)] mb-1.5">确认密码</label>
+            <input
+              type="password"
+              value={confirmPasswordInput}
+              onChange={(e) => setConfirmPasswordInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleRegister()}
+              placeholder="再次输入密码"
+              maxLength={30}
+              className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50"
+            />
+          </div>
+        )}
+
+        {/* 错误提示 */}
+        {authError && (
+          <div className="text-red-500 text-sm text-center bg-red-50 py-2 px-3 rounded-lg">
+            {authError}
+          </div>
+        )}
+
+        {/* 提交按钮 */}
+        <Button
+          onClick={authMode === 'login' ? handleLogin : handleRegister}
+          className="w-full gap-2 bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90 text-white py-3"
+        >
+          {authMode === 'login' ? (
+            <>
+              <User className="w-4 h-4" />
+              登录
+            </>
+          ) : (
+            <>
+              <UserPlus className="w-4 h-4" />
+              注册
+            </>
+          )}
+        </Button>
       </div>
-    );
-  }
+    </>
+  );
 
-  // 已登录 → 题目详情
-  if (currentProblem) {
-    const currentIndex = PROBLEMS_DATA.findIndex((p) => p.id === currentProblem.id);
+  return (
+    <div className="min-h-screen">
+      {/* 登录/注册弹窗 */}
+      <Dialog open={!account} onOpenChange={() => {}}>
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
+          {authDialogContent}
+        </DialogContent>
+      </Dialog>
 
-    return (
-      <div className="min-h-screen">
-        <div className="container mx-auto px-4 py-8">
+      {/* 修改昵称弹窗 */}
+      <Dialog open={isEditingNickname} onOpenChange={(open) => { if (!open) setIsEditingNickname(false); }}>
+        <DialogContent className="sm:max-w-md">
+          <div className="text-center mb-6">
+            <div className="w-16 h-16 rounded-full bg-[var(--color-wood-light)]/30 flex items-center justify-center mx-auto mb-4">
+              <Pencil className="w-8 h-8 text-[var(--color-accent)]" />
+            </div>
+            <h2 className="text-xl font-serif font-medium text-[var(--color-text-primary)] mb-2">
+              修改昵称
+            </h2>
+          </div>
+          <div className="space-y-4">
+            <input
+              type="text"
+              value={editNicknameInput}
+              onChange={(e) => setEditNicknameInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleNicknameSave()}
+              placeholder="请输入新昵称"
+              maxLength={12}
+              className="w-full px-4 py-3 rounded-lg border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/50 text-center text-lg"
+              autoFocus
+            />
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setIsEditingNickname(false)}
+                className="flex-1"
+              >
+                取消
+              </Button>
+              <Button
+                onClick={handleNicknameSave}
+                disabled={!editNicknameInput.trim()}
+                className="flex-1 bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90 text-white"
+              >
+                保存
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <div className="container mx-auto px-4 py-8">
+        {/* 题目详情视图 */}
+        {currentProblem ? (
           <div className="max-w-4xl mx-auto">
             {/* 顶部导航 */}
             <div className="flex items-center justify-between mb-6">
@@ -383,7 +378,7 @@ export default function PracticePage() {
               </button>
               <div className="flex items-center gap-3">
                 <span className="text-sm text-[var(--color-text-muted)]">
-                  {currentIndex + 1} / {PROBLEMS_DATA.length}
+                  {PROBLEMS_DATA.findIndex((p) => p.id === currentProblem.id) + 1} / {PROBLEMS_DATA.length}
                 </span>
                 {solvedProblems.has(currentProblem.id) && (
                   <span className="flex items-center gap-1 text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
@@ -488,7 +483,7 @@ export default function PracticePage() {
                     onClick={handleNextProblem}
                     className="w-full gap-2 bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90"
                   >
-                    {currentIndex < PROBLEMS_DATA.length - 1 ? (
+                    {PROBLEMS_DATA.findIndex((p) => p.id === currentProblem.id) < PROBLEMS_DATA.length - 1 ? (
                       <>
                         下一题
                         <ChevronRight className="w-4 h-4" />
@@ -501,7 +496,7 @@ export default function PracticePage() {
                     )}
                   </Button>
 
-                  {currentIndex > 0 && (
+                  {PROBLEMS_DATA.findIndex((p) => p.id === currentProblem.id) > 0 && (
                     <Button
                       variant="outline"
                       onClick={handlePrevProblem}
@@ -548,132 +543,126 @@ export default function PracticePage() {
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    );
-  }
+        ) : (
+          /* 题目列表视图 */
+          <>
+            {/* 页面标题 */}
+            <div className="max-w-3xl mx-auto text-center mb-12">
+              <h1 className="text-3xl md:text-4xl font-serif font-medium text-[var(--color-text-primary)] mb-4">
+                围棋练习
+              </h1>
+              <p className="text-[var(--color-text-secondary)]">
+                通过实战练习巩固围棋技巧，从吃子到死活逐步提升
+              </p>
+            </div>
 
-  // 已登录 → 题目列表
-  const solvedCount = solvedProblems.size;
-  const totalCount = PROBLEMS_DATA.length;
-  const progressPercent = totalCount > 0 ? Math.round((solvedCount / totalCount) * 100) : 0;
+            {/* 用户信息 + 统计信息 */}
+            <div className="max-w-3xl mx-auto mb-8 space-y-4">
+              {/* 用户信息栏 */}
+              {account && (
+                <Card className="border-[var(--color-wood-medium)]/20">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-[var(--color-wood-light)]/40 flex items-center justify-center">
+                          <User className="w-5 h-5 text-[var(--color-accent)]" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-[var(--color-text-primary)]">{account.nickname}</p>
+                          <p className="text-xs text-[var(--color-text-muted)]">@{account.username}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setEditNicknameInput(account.nickname);
+                            setIsEditingNickname(true);
+                          }}
+                          className="gap-1 text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          修改昵称
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleLogout}
+                          className="gap-1 text-[var(--color-text-muted)] hover:text-red-500"
+                        >
+                          <LogOut className="w-3.5 h-3.5" />
+                          退出登录
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
-  return (
-    <div className="min-h-screen">
-      <div className="container mx-auto px-4 py-12">
-        {/* 页面标题 */}
-        <div className="max-w-3xl mx-auto text-center mb-12">
-          <h1 className="text-3xl md:text-4xl font-serif font-medium text-[var(--color-text-primary)] mb-4">
-            围棋练习
-          </h1>
-          <p className="text-[var(--color-text-secondary)]">
-            通过实战练习巩固围棋技巧，从吃子到死活逐步提升
-          </p>
-        </div>
-
-        {/* 用户信息 + 统计信息 */}
-        <div className="max-w-3xl mx-auto mb-8 space-y-4">
-          {/* 用户信息栏 */}
-          <Card className="border-[var(--color-wood-medium)]/20">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[var(--color-wood-light)]/40 flex items-center justify-center">
-                    <User className="w-5 h-5 text-[var(--color-accent)]" />
+              {/* 统计信息 */}
+              <Card className="border-[var(--color-wood-medium)]/20">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <Trophy className="w-5 h-5 text-[var(--color-accent)]" />
+                      <span className="text-[var(--color-text-secondary)]">
+                        已完成 {solvedCount} / {totalCount} 题
+                      </span>
+                    </div>
+                    <span className="text-sm font-medium text-[var(--color-accent)]">
+                      {progressPercent}%
+                    </span>
                   </div>
-                  <div>
-                    <p className="font-medium text-[var(--color-text-primary)]">{account.nickname}</p>
-                    <p className="text-xs text-[var(--color-text-muted)]">@{account.username}</p>
+                  {/* 进度条 */}
+                  <div className="w-full h-2.5 bg-[var(--color-wood-medium)]/30 rounded-full overflow-hidden mb-3">
+                    <div
+                      className="h-full bg-gradient-to-r from-green-400 to-green-600 rounded-full transition-all duration-500"
+                      style={{ width: `${progressPercent}%` }}
+                    />
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setEditNicknameInput(account.nickname);
-                      setIsEditingNickname(true);
-                    }}
-                    className="gap-1 text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                    修改昵称
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleLogout}
-                    className="gap-1 text-[var(--color-text-muted)] hover:text-red-500"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    退出登录
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+                  {/* 题目圆点 - 自动换行 */}
+                  <div className="flex flex-wrap gap-[3px]">
+                    {PROBLEMS_DATA.map((problem) => (
+                      <button
+                        key={problem.id}
+                        onClick={() => handleSelectProblem(problem)}
+                        className={`
+                          w-2 h-2 rounded-full transition-colors hover:ring-1 hover:ring-[var(--color-accent)]/50
+                          ${solvedProblems.has(problem.id)
+                            ? 'bg-green-500'
+                            : 'bg-[var(--color-wood-medium)] hover:bg-[var(--color-wood-medium)]/70'
+                          }
+                        `}
+                        title={`${problem.title}${solvedProblems.has(problem.id) ? ' (已完成)' : ''}`}
+                      />
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
 
-          {/* 统计信息 */}
-          <Card className="border-[var(--color-wood-medium)]/20">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <Trophy className="w-5 h-5 text-[var(--color-accent)]" />
-                  <span className="text-[var(--color-text-secondary)]">
-                    已完成 {solvedCount} / {totalCount} 题
-                  </span>
-                </div>
-                <span className="text-sm font-medium text-[var(--color-accent)]">
-                  {progressPercent}%
-                </span>
-              </div>
-              {/* 进度条 */}
-              <div className="w-full h-2.5 bg-[var(--color-wood-medium)]/30 rounded-full overflow-hidden mb-3">
-                <div
-                  className="h-full bg-gradient-to-r from-green-400 to-green-600 rounded-full transition-all duration-500"
-                  style={{ width: `${progressPercent}%` }}
+            {/* 题目列表 */}
+            <div className="max-w-3xl mx-auto grid gap-4 md:grid-cols-2">
+              {PROBLEMS_DATA.map((problem) => (
+                <ProblemCard
+                  key={problem.id}
+                  problem={problem}
+                  onSelect={handleSelectProblem}
+                  isActive={false}
+                  isSolved={solvedProblems.has(problem.id)}
                 />
-              </div>
-              {/* 题目圆点 - 自动换行 */}
-              <div className="flex flex-wrap gap-[3px]">
-                {PROBLEMS_DATA.map((problem) => (
-                  <button
-                    key={problem.id}
-                    onClick={() => handleSelectProblem(problem)}
-                    className={`
-                      w-2 h-2 rounded-full transition-colors hover:ring-1 hover:ring-[var(--color-accent)]/50
-                      ${solvedProblems.has(problem.id)
-                        ? 'bg-green-500'
-                        : 'bg-[var(--color-wood-medium)] hover:bg-[var(--color-wood-medium)]/70'
-                      }
-                    `}
-                    title={`${problem.title}${solvedProblems.has(problem.id) ? ' (已完成)' : ''}`}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+              ))}
+            </div>
 
-        {/* 题目列表 */}
-        <div className="max-w-3xl mx-auto grid gap-4 md:grid-cols-2">
-          {PROBLEMS_DATA.map((problem) => (
-            <ProblemCard
-              key={problem.id}
-              problem={problem}
-              onSelect={handleSelectProblem}
-              isActive={false}
-              isSolved={solvedProblems.has(problem.id)}
-            />
-          ))}
-        </div>
-
-        {/* 底部提示 */}
-        <div className="max-w-3xl mx-auto mt-12 text-center">
-          <p className="text-sm text-[var(--color-text-muted)]">
-            先从 <Link href="/learn" className="text-[var(--color-accent)] hover:underline">教程</Link> 开始学习基础知识
-          </p>
-        </div>
+            {/* 底部提示 */}
+            <div className="max-w-3xl mx-auto mt-12 text-center">
+              <p className="text-sm text-[var(--color-text-muted)]">
+                先从 <Link href="/learn" className="text-[var(--color-accent)] hover:underline">教程</Link> 开始学习基础知识
+              </p>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
