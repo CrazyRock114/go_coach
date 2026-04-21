@@ -24,12 +24,19 @@ src/
 │   ├── control-panel.tsx # 控制面板 + 落子记录
 │   ├── navigation.tsx     # 导航栏
 │   ├── lesson-card.tsx    # 课程/题目卡片
+│   ├── auth-dialog.tsx   # 全局登录/注册弹窗
 │   └── client-wrapper.tsx # 客户端 Provider 包装器
 ├── context/
-│   └── game-context.tsx   # 游戏状态管理
+│   ├── game-context.tsx   # 游戏状态管理
+│   └── auth-context.tsx   # 全局认证状态管理
+├── hooks/
+│   └── use-local-storage.ts # localStorage hook
 └── lib/
-    ├── types.ts           # 类型定义 + 数据
-    └── go-engine.ts       # 围棋规则引擎
+    ├── types.ts           # 类型定义 + 练习题数据(100题)
+    ├── go-engine.ts       # 围棋规则引擎
+    ├── auth.ts            # 账户认证模块
+    ├── lessons.ts         # 课程数据入口(531课)
+    └── lessons-generator.ts # 500课程序化生成引擎
 ```
 
 ## 核心功能
