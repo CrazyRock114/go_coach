@@ -1,5 +1,6 @@
 // 围棋完整教程数据
 import { LearningLevel, CourseLesson } from './types';
+import { lv1Extra, lv2Extra, lv3Extra, lv4Extra, lv5Extra, lv6Extra, lv7Extra, lv8Extra, lv9Extra, lv10Extra, lv11Extra, lv12Extra, lv13Extra, lv14Extra, lv15Extra, lv16Extra, lv17Extra, lv18Extra } from './lessons-extra';
 
 // ==================== 学习阶段定义 ====================
 
@@ -1820,46 +1821,46 @@ const lv18Lessons: CourseLesson[] = [
 ];
 
 
-// 注册课程数据到各等级
-COURSE_LEVELS[0].lessons = lv1Lessons;
-COURSE_LEVELS[1].lessons = lv2Lessons;
-COURSE_LEVELS[2].lessons = lv3Lessons;
-COURSE_LEVELS[3].lessons = lv4Lessons;
-COURSE_LEVELS[4].lessons = lv5Lessons;
-COURSE_LEVELS[5].lessons = lv6Lessons;
-COURSE_LEVELS[6].lessons = lv7Lessons;
-COURSE_LEVELS[7].lessons = lv8Lessons;
-COURSE_LEVELS[8].lessons = lv9Lessons;
-COURSE_LEVELS[9].lessons = lv10Lessons;
-COURSE_LEVELS[10].lessons = lv11Lessons;
-COURSE_LEVELS[11].lessons = lv12Lessons;
-COURSE_LEVELS[12].lessons = lv13Lessons;
-COURSE_LEVELS[13].lessons = lv14Lessons;
-COURSE_LEVELS[14].lessons = lv15Lessons;
-COURSE_LEVELS[15].lessons = lv16Lessons;
-COURSE_LEVELS[16].lessons = lv17Lessons;
-COURSE_LEVELS[17].lessons = lv18Lessons;
+// 注册课程数据到各等级（合并扩展课程）
+COURSE_LEVELS[0].lessons = [...lv1Lessons, ...lv1Extra];
+COURSE_LEVELS[1].lessons = [...lv2Lessons, ...lv2Extra];
+COURSE_LEVELS[2].lessons = [...lv3Lessons, ...lv3Extra];
+COURSE_LEVELS[3].lessons = [...lv4Lessons, ...lv4Extra];
+COURSE_LEVELS[4].lessons = [...lv5Lessons, ...lv5Extra];
+COURSE_LEVELS[5].lessons = [...lv6Lessons, ...lv6Extra];
+COURSE_LEVELS[6].lessons = [...lv7Lessons, ...lv7Extra];
+COURSE_LEVELS[7].lessons = [...lv8Lessons, ...lv8Extra];
+COURSE_LEVELS[8].lessons = [...lv9Lessons, ...lv9Extra];
+COURSE_LEVELS[9].lessons = [...lv10Lessons, ...lv10Extra];
+COURSE_LEVELS[10].lessons = [...lv11Lessons, ...lv11Extra];
+COURSE_LEVELS[11].lessons = [...lv12Lessons, ...lv12Extra];
+COURSE_LEVELS[12].lessons = [...lv13Lessons, ...lv13Extra];
+COURSE_LEVELS[13].lessons = [...lv14Lessons, ...lv14Extra];
+COURSE_LEVELS[14].lessons = [...lv15Lessons, ...lv15Extra];
+COURSE_LEVELS[15].lessons = [...lv16Lessons, ...lv16Extra];
+COURSE_LEVELS[16].lessons = [...lv17Lessons, ...lv17Extra];
+COURSE_LEVELS[17].lessons = [...lv18Lessons, ...lv18Extra];
 
 // 用于兼容原有的 learn/page.tsx
 export const ALL_COURSE_LESSONS: CourseLesson[] = [
-  ...lv1Lessons,
-  ...lv2Lessons,
-  ...lv3Lessons,
-  ...lv4Lessons,
-  ...lv5Lessons,
-  ...lv6Lessons,
-  ...lv7Lessons,
-  ...lv8Lessons,
-  ...lv9Lessons,
-  ...lv10Lessons,
-  ...lv11Lessons,
-  ...lv12Lessons,
-  ...lv13Lessons,
-  ...lv14Lessons,
-  ...lv15Lessons,
-  ...lv16Lessons,
-  ...lv17Lessons,
-  ...lv18Lessons,
+  ...lv1Lessons, ...lv1Extra,
+  ...lv2Lessons, ...lv2Extra,
+  ...lv3Lessons, ...lv3Extra,
+  ...lv4Lessons, ...lv4Extra,
+  ...lv5Lessons, ...lv5Extra,
+  ...lv6Lessons, ...lv6Extra,
+  ...lv7Lessons, ...lv7Extra,
+  ...lv8Lessons, ...lv8Extra,
+  ...lv9Lessons, ...lv9Extra,
+  ...lv10Lessons, ...lv10Extra,
+  ...lv11Lessons, ...lv11Extra,
+  ...lv12Lessons, ...lv12Extra,
+  ...lv13Lessons, ...lv13Extra,
+  ...lv14Lessons, ...lv14Extra,
+  ...lv15Lessons, ...lv15Extra,
+  ...lv16Lessons, ...lv16Extra,
+  ...lv17Lessons, ...lv17Extra,
+  ...lv18Lessons, ...lv18Extra,
 ];
 
 // 根据阶段ID获取课程
