@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Menu, Layers } from 'lucide-react';
+import { Menu, Layers, LogIn, LogOut, User } from 'lucide-react';
+import { useAuth } from '@/context/auth-context';
 
 const navLinks = [
   { href: '/', label: '首页' },
@@ -16,6 +17,7 @@ const navLinks = [
 export default function Navigation() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const { user, logout, loading, showAuthDialog } = useAuth();
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-[var(--color-wood-medium)]/20 bg-[var(--color-bg-primary)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--color-bg-primary)]/60">
@@ -77,6 +79,39 @@ export default function Navigation() {
               </Link>
             ))}
           </nav>
+
+          {/* User / Login */}
+          <div className="flex items-center gap-3">
+            {!loading && (
+              user ? (
+                <div className="flex items-center gap-2">
+                  <span className="hidden md:inline text-sm text-[var(--color-text-secondary)]">
+                    <User className="w-3.5 h-3.5 inline mr-1" />
+                    {user.nickname}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={logout}
+                    className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
+                  >
+                    <LogOut className="w-3.5 h-3.5 mr-1" />
+                    <span className="hidden md:inline">退出</span>
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={showAuthDialog}
+                  className="text-xs border-[var(--color-wood-medium)]/30 text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] hover:border-[var(--color-accent)]/50"
+                >
+                  <LogIn className="w-3.5 h-3.5 mr-1" />
+                  <span className="hidden md:inline">登录</span>
+                </Button>
+              )
+            )}
+          </div>
 
           {/* Mobile Menu */}
           <Sheet open={isOpen} onOpenChange={setIsOpen}>

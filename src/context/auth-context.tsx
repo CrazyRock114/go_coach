@@ -24,6 +24,7 @@ interface AuthContextValue extends AuthState {
   markSolved: (problemId: string) => void;
   changeNickname: (nickname: string) => void;
   refresh: () => void;
+  showAuthDialog: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -85,8 +86,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState(prev => prev.user ? { ...prev, user: { ...prev.user, nickname: nickname.trim() } } : prev);
   }, [state.user]);
 
+  const showAuthDialog = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('show-auth-dialog'));
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ ...state, register, login, logout, markSolved, changeNickname, refresh: loadUser }}>
+    <AuthContext.Provider value={{ ...state, register, login, logout, markSolved, changeNickname, refresh: loadUser, showAuthDialog }}>
       {children}
     </AuthContext.Provider>
   );

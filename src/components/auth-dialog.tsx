@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/auth-context';
@@ -8,6 +8,8 @@ import { Eye, EyeOff, UserPlus, LogIn } from 'lucide-react';
 
 export default function AuthDialog() {
   const { user, loading, register, login } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [hasShown, setHasShown] = useState(false);
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -16,7 +18,30 @@ export default function AuthDialog() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
-  // 加载中或已登录则不显示
+  // 首次加载且未登录时弹出一次
+  useEffect(() => {
+    if (!loading && !user && !hasShown) {
+      setOpen(true);
+      setHasShown(true);
+    }
+  }, [loading, user, hasShown]);
+
+  // 登录后关闭
+  useEffect(() => {
+    if (user) {
+      setOpen(false);
+    }
+  }, [user]);
+
+  // 监听显示弹窗事件
+  useEffect(() => {
+    const handler = () => {
+      if (!user) setOpen(true);
+    };
+    window.addEventListener('show-auth-dialog', handler);
+    return () => window.removeEventListener('show-auth-dialog', handler);
+  }, [user]);
+
   if (loading || user) return null;
 
   const handleRegister = () => {
@@ -52,12 +77,9 @@ export default function AuthDialog() {
   };
 
   return (
-    <Dialog open={true}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
-        showCloseButton={false}
         className="sm:max-w-md border-[var(--color-wood-medium)]/30 bg-[var(--color-bg-primary)]"
-        onInteractOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={() => {}}
       >
         {/* 标题 */}
         <DialogTitle className="text-center mb-6">

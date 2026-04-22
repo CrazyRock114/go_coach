@@ -10,7 +10,7 @@ import { ProblemCard } from '@/components/lesson-card';
 import { useGame } from '@/context/game-context';
 import { useAuth } from '@/context/auth-context';
 import { PROBLEMS_DATA, Problem } from '@/lib/types';
-import { RotateCcw, Lightbulb, ChevronRight, ChevronLeft, Check, X, Trophy, User, LogOut, Pencil } from 'lucide-react';
+import { RotateCcw, Lightbulb, ChevronRight, ChevronLeft, Check, X, Trophy, User, LogOut, Pencil, Layers } from 'lucide-react';
 
 export default function PracticePage() {
   const { state, dispatch, showHint, reset } = useGame();
@@ -89,6 +89,27 @@ export default function PracticePage() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-[var(--color-text-muted)]">加载中...</div>
+      </div>
+    );
+  }
+
+  // 未登录提示
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="w-20 h-20 rounded-full bg-[var(--color-wood-light)]/30 flex items-center justify-center mx-auto">
+            <Layers className="w-10 h-10 text-[var(--color-accent)]" />
+          </div>
+          <h2 className="text-xl font-serif font-medium text-[var(--color-text-primary)]">请先登录</h2>
+          <p className="text-sm text-[var(--color-text-muted)]">登录后即可开始练习，进度将自动保存</p>
+          <Button
+            onClick={() => window.dispatchEvent(new CustomEvent('show-auth-dialog'))}
+            className="bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90 text-white"
+          >
+            登录 / 注册
+          </Button>
+        </div>
       </div>
     );
   }
