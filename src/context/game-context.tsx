@@ -122,6 +122,7 @@ function gameReducer(state: GameContextState, action: GameAction): GameContextSt
       return {
         ...state,
         gameState: createGameState(state.gameState.boardSize),
+        mode: state.currentProblem ? 'free' : state.mode,
         highlightPositions: [],
         problemAnswer: null,
         showExplanation: false,
