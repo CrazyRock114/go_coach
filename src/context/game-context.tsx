@@ -126,6 +126,7 @@ function gameReducer(state: GameContextState, action: GameAction): GameContextSt
         problemAnswer: null,
         showExplanation: false,
         gameResult: null,
+        currentProblem: null,
       };
     }
 
