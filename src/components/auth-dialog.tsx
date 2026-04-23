@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/auth-context';
 import { Eye, EyeOff, UserPlus, LogIn } from 'lucide-react';
+import { getLastUsername } from '@/lib/auth';
 
 export default function AuthDialog() {
   const { user, loading, register, login } = useAuth();
@@ -18,9 +19,13 @@ export default function AuthDialog() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
-  // 首次加载且未登录时弹出一次
+  // 首次加载且未登录时弹出一次，并预填上次账户名
   useEffect(() => {
     if (!loading && !user && !hasShown) {
+      const lastUser = getLastUsername();
+      if (lastUser) {
+        setUsername(lastUser);
+      }
       setOpen(true);
       setHasShown(true);
     }
@@ -132,6 +137,11 @@ export default function AuthDialog() {
               className="w-full px-3 py-2 rounded-md border border-[var(--color-wood-medium)]/30 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent)] text-sm"
               autoComplete="username"
             />
+            {getLastUsername() && mode === 'login' && (
+              <p className="text-xs text-[var(--color-text-muted)] mt-1">
+                上次登录：{getLastUsername()}
+              </p>
+            )}
           </div>
 
           {/* 昵称（仅注册） */}

@@ -34,6 +34,7 @@ export interface AccountsData {
 
 const ACCOUNTS_KEY = 'yijing-accounts';
 const CURRENT_USER_KEY = 'yijing-current-user';
+const LAST_USERNAME_KEY = 'yijing-last-username';
 
 /** 读取所有账户 */
 export function getAccounts(): AccountsData {
@@ -62,6 +63,19 @@ export function getCurrentUsername(): string | null {
 /** 设置当前登录用户（sessionStorage，关闭浏览器即失效） */
 export function setCurrentUsername(username: string): void {
   window.sessionStorage.setItem(CURRENT_USER_KEY, username);
+  // 同时记住最后登录的账户名到 localStorage（跨会话保留）
+  try {
+    window.localStorage.setItem(LAST_USERNAME_KEY, username);
+  } catch {}
+}
+
+/** 获取最后登录的账户名（localStorage，跨会话保留） */
+export function getLastUsername(): string | null {
+  try {
+    return window.localStorage.getItem(LAST_USERNAME_KEY);
+  } catch {
+    return null;
+  }
 }
 
 /** 清除当前登录 */

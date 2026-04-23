@@ -80,6 +80,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state.user]);
 
+
+
   const changeNickname = useCallback((nickname: string) => {
     if (!state.user) return;
     authUpdateNickname(nickname);
