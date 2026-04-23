@@ -42,7 +42,8 @@ type GameAction =
   | { type: 'CLEAR_HIGHLIGHT' }
   | { type: 'SET_HIGHLIGHT'; positions: Position[] }
   | { type: 'RESTORE_FROM_HISTORY'; step: number }
-  | { type: 'SET_GAME_RESULT'; result: GameResult | null };
+  | { type: 'SET_GAME_RESULT'; result: GameResult | null }
+  | { type: 'BACK_TO_LIST' };
 
 // 游戏上下文状态
 interface GameContextState {
@@ -170,6 +171,18 @@ function gameReducer(state: GameContextState, action: GameAction): GameContextSt
       return {
         ...state,
         gameResult: action.result,
+      };
+    }
+
+    case 'BACK_TO_LIST': {
+      return {
+        ...state,
+        currentProblem: null,
+        showExplanation: false,
+        problemAnswer: null,
+        highlightPositions: [],
+        isAIThinking: false,
+        mode: 'free' as const,
       };
     }
 
@@ -366,6 +379,7 @@ interface GameContextValue {
   resign: () => void;
   undoMove: () => void;
   reset: () => void;
+  backToList: () => void;
   setBoardSize: (size: 9 | 13 | 19) => void;
   setMode: (mode: GameMode) => void;
   setAIPlayer: (player: Player | null) => void;
@@ -443,6 +457,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'SET_AI_DIFFICULTY', difficulty });
   }, []);
 
+  const backToList = useCallback(() => {
+    dispatch({ type: 'BACK_TO_LIST' });
+  }, []);
+
   const showHintHandler = useCallback(() => {
     if (state.currentProblem) {
       dispatch({
@@ -464,6 +482,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     resign: resignHandler,
     undoMove: undoMoveHandler,
     reset: resetHandler,
+    backToList,
     setBoardSize: setBoardSizeHandler,
     setMode: setModeHandler,
     setAIPlayer: setAIPlayerHandler,

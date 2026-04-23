@@ -13,7 +13,7 @@ import { PROBLEMS_DATA, Problem } from '@/lib/types';
 import { RotateCcw, Lightbulb, ChevronRight, ChevronLeft, Check, X, Trophy, User, LogOut, Pencil, Layers } from 'lucide-react';
 
 export default function PracticePage() {
-  const { state, dispatch, showHint, reset } = useGame();
+  const { state, dispatch, showHint, reset, backToList } = useGame();
   const { user, logout, markSolved, changeNickname, loading } = useAuth();
   const { gameState, currentProblem, showExplanation, problemAnswer, highlightPositions } = state;
 
@@ -171,8 +171,8 @@ export default function PracticePage() {
             {/* 顶部导航 */}
             <div className="flex items-center justify-between mb-6">
               <button
-                onClick={() => reset()}
-                className="flex items-center gap-2 text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] transition-colors"
+                onClick={() => backToList()}
+                className="flex items-center gap-2 text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
                 返回题目列表
